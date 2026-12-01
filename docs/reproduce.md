@@ -10,10 +10,10 @@ For anyone checking a release's source: rebuild its files from the public tag an
 - For the hao-runtime archive only: macOS 27 with Xcode 27.2 (a macOS 27 virtual machine is enough). It reproduces
   only there; the rest of the release reproduces on the build Mac.
 
-Download the source archives for the exact hao-patcher and hao-runtime release tags, or use the clones below.
+Download the source archives for the exact Patcher-X and hao-runtime release tags, or use the clones below.
 For v0.0.1-beta.1, `release.json` and the runtime archives' names give hao-runtime commit `497f126`: its ID before the
 2026-11-22 history rewrite, which changed commit messages only. The tag v0.0.1-beta.1 (`a2e29a4`) is the same source
-tree (`5dd9b17f`). hao-patcher IDs from before that rewrite resolve through `pipeline/rewritten-commits.tsv`.
+tree (`5dd9b17f`). Patcher-X IDs from before that rewrite resolve through `pipeline/rewritten-commits.tsv`.
 The release's files of ours are the members of `hao-RELEASE.tar`; unpack it with `tar -xf` to compare them.
 The small `hao-kit-RELEASE.tar.gz` in it contains installer recipes and helpers; it deliberately omits native build
 sources, so compiling our binaries needs the full source archives. Keep the signed release manifest and checksums
@@ -22,14 +22,14 @@ third-party tools you choose to compile, including LLVM 15.0.7.
 
 libhao compiles from the committed `.inc` tables. The shared-cache builder uses the release's Swift metadata
 catalog with the pinned Apple cache inputs. Those are separate inputs: the catalog alone is not a substitute for
-libhao's `.inc` tables. Patch recipes and their build sources are in the full hao-patcher source archive.
+libhao's `.inc` tables. Patch recipes and their build sources are in the full Patcher-X source archive.
 
 ## Commands
 
 Each of this project's files is rebuilt on its own from a fresh clone of the tag, with nothing else from us:
 
 ```sh
-git clone --branch v0.0.1-beta.1 https://github.com/lythka/hao-patcher && cd hao-patcher
+git clone --branch v0.0.1-beta.1 https://github.com/Sakuyoko/Patcher-X && cd Patcher-X
 python3.14 -I tools/asset-build/asset-build list          # the files you can rebuild
 python3.14 -I tools/asset-build/asset-build ROW OUT       # rebuild one into the new folder OUT
 ```

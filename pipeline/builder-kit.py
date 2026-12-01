@@ -110,7 +110,7 @@ def release_assets(top, release, stage):
         def entry(path, row, role):
             return dict(row=row, file=path.name, url=prefix + path.name,
                         size=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                        commit=commit, repo='hao-patcher', format='file', role=role,
+                        commit=commit, repo='Patcher-X', format='file', role=role,
                         reason='Frozen release builder infrastructure')
         kit_row = entry(kit, 'hao_builder_kit', 'builder-kit')
         pins = {}

@@ -40,7 +40,7 @@ files are the members of its one archive, `hao-RELEASE.tar`. On an Apple silicon
 (`gh release download TAG -R lythka/hao-assets -D ASSETS`):
 
 ```sh
-git clone https://github.com/lythka/hao-patcher && cd hao-patcher && git checkout COMMIT   # release.json "hao_patcher"
+git clone https://github.com/Sakuyoko/Patcher-X && cd Patcher-X && git checkout COMMIT   # release.json "hao_patcher"
 mkdir -p ../store && ln -s ../store store                                                 # an empty store
 python3.14 -I tools/hao/hao fetch ASSETS/release.json --cache ../fetch --assets-from ASSETS
 python3.14 -I pipeline/place ASSETS/release.json ../fetch

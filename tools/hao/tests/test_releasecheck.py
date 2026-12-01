@@ -152,13 +152,13 @@ class Folder(unittest.TestCase):
 
 class Tag(unittest.TestCase):
     def gh(self, f, tar_listed=True, assets_rel=None):
-        """hao-patcher v0.0.1: SHA256SUMS(.sig) listing its tar; hao-assets 27.2.1-26B131.0: SHA256SUMS(.sig) listing
+        """Patcher-X v0.0.1: SHA256SUMS(.sig) listing its tar; hao-assets 27.2.1-26B131.0: SHA256SUMS(.sig) listing
         release.json (ASSETS_REL: other release.json bytes)."""
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
-            (t / 'SHA256SUMS').write_text('%s  hao-patcher-v0.0.1.tar\n' % ('c' * 64) if tar_listed else '')
+            (t / 'SHA256SUMS').write_text('%s  Patcher-X-v0.0.1.tar\n' % ('c' * 64) if tar_listed else '')
             sign_into(t, 'SHA256SUMS')
-            files = {'/hao-patcher/releases/download/v0.0.1/' + n: (t / n).read_bytes()
+            files = {'/Patcher-X/releases/download/v0.0.1/' + n: (t / n).read_bytes()
                      for n in ('SHA256SUMS', 'SHA256SUMS.sig')}
             (t / 'SHA256SUMS').write_text('%s  release.json\n' % hashlib.sha256(
                 assets_rel or (f / 'release.json').read_bytes()).hexdigest())
@@ -399,7 +399,7 @@ class Unsigned(unittest.TestCase):
         files = {'/hao-assets/releases/download/%s/SHA256SUMS' % name:
                  ('%s  release.json\n' % hashlib.sha256(rel_bytes).hexdigest()).encode()}
         if source_listed:
-            files['/hao-patcher/releases/download/v0.0.1/SHA256SUMS'] = ('%s  hao-patcher-v0.0.1.tar\n' % ('c' * 64)).encode()
+            files['/Patcher-X/releases/download/v0.0.1/SHA256SUMS'] = ('%s  Patcher-X-v0.0.1.tar\n' % ('c' * 64)).encode()
         return github(files=files)
 
     def test_verify_release_vxyz_of_an_unsigned_release(self):

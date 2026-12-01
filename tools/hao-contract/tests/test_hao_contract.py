@@ -213,7 +213,7 @@ class Release(unittest.TestCase):
         a = self.r['assets'][0]
         a['commit'] = ''
         self.assertEqual(self.check(), [])                     # no repo, commit "": published by sha256 alone
-        a['repo'] = 'hao-patcher'
+        a['repo'] = 'Patcher-X'
         self.assertIn('asset hao_runtime lacks commit', '\n'.join(self.check()))   # a named repo needs its commit
 
     def test_an_asset_hosted_by_hao_runtime_is_staged_apart(self):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one release asset of hao-patcher from this checkout and compare it with its input row.
+"""Build one release asset of Patcher-X from this checkout and compare it with its input row.
 
   asset-build list
   asset-build ROW OUT [--hao-runtime CHECKOUT] [--oclp-upstream URL_OR_CLONE]

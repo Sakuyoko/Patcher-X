@@ -284,7 +284,7 @@ class HarvestedAssets(unittest.TestCase):
 
     def test_only_a_public_repository_is_cited(self):
         notes = []
-        self.assertEqual(R['public_provenance']('a', 'hao-patcher', 'c' * 40, notes), ('hao-patcher', 'c' * 40))
+        self.assertEqual(R['public_provenance']('a', 'Patcher-X', 'c' * 40, notes), ('Patcher-X', 'c' * 40))
         self.assertEqual(R['public_provenance']('b', 'hao-runtime', 'd' * 40, notes), ('hao-runtime', 'd' * 40))
         self.assertEqual(notes, [])
         self.assertEqual(R['public_provenance']('c', 'elsewhere', 'e' * 40, notes), (None, ''))

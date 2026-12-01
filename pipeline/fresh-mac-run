@@ -51,7 +51,7 @@ RELEASE_FILES = ('release.json', 'SHA256SUMS')                    # always
 SIGNATURE_FILES = ('release.json.sig', 'SHA256SUMS.sig')         # when signed: an owner-waived unsigned release has none
 MISS = re.compile(r'mirror miss |not served by the mirror|MirrorMiss|"ev": "fetch\.mirror-failed"')
 # what a run removes from the user's home before it starts (a clean base makes this moot)
-RESET_PATHS = ('hao-patcher', 'fetch', 'store', 'make-work*', 'stick.img', 'e2e', 'Library/Caches/hao',
+RESET_PATHS = ('Patcher-X', 'fetch', 'store', 'make-work*', 'stick.img', 'e2e', 'Library/Caches/hao',
                'Library/Logs/hao')
 
 
@@ -117,7 +117,7 @@ if [ -f "$I/release/hao" ]; then
     mark bootstrap-end rc=$rc
 else
 mark clone-start
-git clone -q "$I/hao-patcher.bundle" "$HOME/hao-patcher" && cd "$HOME/hao-patcher" && git checkout -q --detach "$COMMIT"
+git clone -q "$I/patcher-x.bundle" "$HOME/Patcher-X" && cd "$HOME/Patcher-X" && git checkout -q --detach "$COMMIT"
 rc=$?; mark clone-end rc=$rc
 [ $rc = 0 ] || exit $rc
 git rev-parse HEAD > "$O/commit"
@@ -229,7 +229,7 @@ def prepare_share(share, release_dir, commit, repo, key, params):
             src = Path(release_dir)/name
             shutil.copyfile(src if src.is_file() else Path(release_dir)/'external'/name, inp/'release'/name)
     else:
-        bundle(repo, commit, inp / 'hao-patcher.bundle')
+        bundle(repo, commit, inp / 'patcher-x.bundle')
     (inp / 'params').write_text(''.join('%s=%s\n' % (k, shlex.quote(str(v))) for k, v in sorted(params.items())))
     (inp / 'job.sh').write_text(GUEST_JOB.format(share=SHARE))
     (inp / 'user.sh').write_text(USER_SH.format(share=SHARE))
@@ -237,7 +237,7 @@ def prepare_share(share, release_dir, commit, repo, key, params):
     for p in inp.rglob('*'):
         p.chmod(0o555 if p.is_dir() else 0o444)
     inp.chmod(0o555)
-    return dict(release_sha256=sha256(inp / 'release' / 'release.json'), bundle_sha256=sha256(inp / 'hao-patcher.bundle') if (inp/'hao-patcher.bundle').is_file() else None,
+    return dict(release_sha256=sha256(inp / 'release' / 'release.json'), bundle_sha256=sha256(inp / 'patcher-x.bundle') if (inp/'patcher-x.bundle').is_file() else None,
                 bootstrap_sha256=sha256(inp/'release/hao') if bootstrap.is_file() else None)
 
 

@@ -49,6 +49,6 @@ changed files before installation.
 
 On the build Mac, run `sh hao report`. In Recovery, run `/Volumes/HAO/report`;
 on the installed Mac, run `hao report`. Attach the report to a
-[GitHub issue](https://github.com/lythka/hao-patcher/issues/new/choose).
+[GitHub issue](https://github.com/Sakuyoko/Patcher-X/issues/new/choose).
 
 To inspect the build Mac's readiness, run `sh hao doctor`.

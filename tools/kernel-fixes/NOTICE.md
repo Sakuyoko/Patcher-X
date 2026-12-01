@@ -1,7 +1,7 @@
 # Source and third-party terms
 
 The MIT license in the repository's [LICENSE](../../LICENSE) applies to the original code of
-the hao-patcher contributors. It does not relicense third-party source, Apple software, SDKs or
+the Patcher-X contributors. It does not relicense third-party source, Apple software, SDKs or
 other externally supplied inputs; those keep their copyright notices and original terms.
 
 Bundled third-party source and license texts (upstream commits in

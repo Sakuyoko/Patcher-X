@@ -1,4 +1,4 @@
-"""hao-patcher keeps its contract (contract.json, checked by tools/hao-contract, the checker's home).
+"""Patcher-X keeps its contract (contract.json, checked by tools/hao-contract, the checker's home).
 python3.14 -I -B -m unittest discover -s pipeline/tests -k contract"""
 from pathlib import Path
 import runpy

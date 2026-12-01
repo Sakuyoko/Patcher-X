@@ -1,5 +1,5 @@
 #!/usr/bin/env python3.14
-"""hao-contract: the interfaces between the hao repositories, checked. Its home is hao-patcher
+"""hao-contract: the interfaces between the hao repositories, checked. Its home is Patcher-X
 (tools/hao-contract); other repositories vendor a pinned copy.
 
   hao_contract.py check REPO            run the checks REPO/contract.json names; one line per problem, exit 1

@@ -1,6 +1,6 @@
 # asset-build
 
-Builds a release asset of hao-patcher from this checkout with Xcode and compares it with its input row, so a user
+Builds a release asset of Patcher-X from this checkout with Xcode and compares it with its input row, so a user
 can make every "ours" asset from the tagged source instead of downloading it.
 
 ```sh
