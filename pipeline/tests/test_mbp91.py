@@ -209,6 +209,36 @@ class DownstreamChecks(unittest.TestCase):
         self.assertEqual(self.cr.missing(config, rules, self.data), [])
 
 
+class Declaration(unittest.TestCase):
+    """What opencore-mbp91 declares, versus what its hook writes: the materialiser reads the declaration, so a file
+    whose bytes the recipe generates on the target must not be declared as a whole file from somewhere else."""
+
+    def entries(self):
+        return {f['path']: f for f in load(TOP / 'patches/opencore-mbp91/patch.json')['files']}
+
+    def test_each_plist_is_a_spec_the_target_applies(self):
+        # not a whole file: an origin with no row and no source is Deferred by compose() and names a layer that does
+        # not carry these bytes (OCLP's ESP has no Override kexts at all)
+        for path, entry in self.entries().items():
+            self.assertIn('edits', entry, path)
+            self.assertNotIn('origin', entry, path)
+            spec = load(TOP / 'patches/opencore-mbp91' / entry['edits'])
+            self.assertEqual(spec['path'], path)
+            self.assertEqual(spec['applied_by'], 'opencore', path)   # made on the target, by the hook
+            self.assertEqual(spec['origin']['kind'], 'hao', path)    # our bytes, from src/gmux/*.json
+            self.assertEqual([e['op'] for e in spec['edits']], ['plist.set'], path)
+
+    def test_the_declaration_matches_the_installer(self):
+        # the three bundles the hook writes are the three the patch declares, and nothing else
+        sys_path = TOP / 'patches/opencore-mbp91/src'
+        import sys
+        sys.path.insert(0, str(sys_path))
+        import gmux_overrides
+        written = {'EFI/OC/Kexts/' + o.bundle_path() + '/Contents/Info.plist'
+                   for o in gmux_overrides.overrides(load(TARGET)['platform_data'])}
+        self.assertEqual(set(self.entries()), written)
+
+
 class Gmux(unittest.TestCase):
     def test_the_rows_are_for_the_override_plists(self):
         for name in ('AppleMuxControl', 'AppleGraphicsDevicePolicy', 'AppleGraphicsPowerManagement'):

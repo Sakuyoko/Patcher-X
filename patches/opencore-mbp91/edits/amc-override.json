@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "path": "EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist",
+ "origin": {
+  "kind": "hao",
+  "name": "opencore-mbp91",
+  "note": "written on the target by src/gmux_overrides.py from src/gmux/AppleMuxControl.json"
+ },
+ "applied_by": "opencore",
+ "edits": [
+  {
+   "id": "gmux-applemuxcontrol-personality",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "IOKitPersonalities"
+    ],
+    "value": {}
+   },
+   "reason": "MacBookPro9,1 rows into AppleMuxControl: the kext the mux driver reads its per-model table from"
+  }
+ ],
+ "sign": null
+}

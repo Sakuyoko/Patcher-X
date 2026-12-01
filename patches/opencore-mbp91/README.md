@@ -93,4 +93,7 @@ NEEDS VALIDATION: new recipe. Nothing is installed on a Mac yet; the next MacBoo
 
 ## Revisions
 
+- r2 2026-12-01 The three plists are declared as what they are: specs applied by OpenCore on the target, not whole
+  files from OCLP. An origin with no row and no source is deferred by the materialiser, so the previous declaration
+  could not compose — and it named OCLP as the source of bytes OCLP does not carry.
 - r1 2026-12-01 New: the MacBookPro9,1 target, its ten OCLP patch sets and its three GMUX overrides, from OCLP's own rows.

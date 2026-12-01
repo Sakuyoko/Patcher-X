@@ -11,6 +11,9 @@ PY=${OCLP_PYTHON:-/private/var/ssdshare/py/bin/python3.12}
 # this repository says which kexts a Darwin 27 image carries: with the volume in hand the installer looks, leaves out
 # (and names) an override whose driver is missing, rather than install a codeless kext that would attach to nothing.
 set -- install --esp "$ESP" --target-data "${HAO_TARGET_DATA:?}"
-[ -n "${SYS:-}" ] && set -- "$@" --system "$SYS"
+# An explicit if: a bare `[ -n ... ] && set ...` leaves a non-zero status behind under `set -e`.
+if [ -n "${SYS:-}" ]; then
+    set -- "$@" --system "$SYS"
+fi
 "$PY" -I "$P/src/gmux_overrides.py" "$@"
 plutil -lint "$ESP/EFI/OC/config.plist"

@@ -65,7 +65,7 @@ Undeclared: opencore-generic, opencore-mbp92.
 | metal-metalold | r4 | unfinished | oclp-hook | yes | - | metalold_22d68 dd1ad676 MetalOld.dylib |
 | metalold-selectors | r10 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, beta-v0.0.1, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-beta-v0.0.1, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, dev-ssh-alpha-v0.1.0-fold-catalog, dev-ssh-alpha-v0.1.0, dev-ssh-full-witness, golden-gate-26B131, golden-gate, mbp91-beta-v0.0.1 | metalold_selectors 7075829d metalold-selectors-20261105-03d169d7ddae (Patcher-X 789a8c7d) |
 | opencore-generic | r6 | experiment | post | undeclared | generic | qemu_reference_efi 57e3f1c3 qemu-reference-efi-20261117; oclp_source ff509df0 oclp-source.tar |
-| opencore-mbp91 | r1 | experiment | post | yes | mbp91-beta-v0.0.1 | - |
+| opencore-mbp91 | r2 | experiment | post | yes | mbp91-beta-v0.0.1 | - |
 | opencore-mbp92 | r6 | product | post | undeclared | alpha-v0.1.0-fold, alpha-v0.1.0, beta-v0.0.1, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-beta-v0.0.1, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, dev-ssh-alpha-v0.1.0-fold-catalog, dev-ssh-alpha-v0.1.0, dev-ssh-full-witness, golden-gate-26B131, golden-gate | - |
 | rec-audio | r5 | product | recovery | yes | recovery | - |
 | rec-bluetooth-input | r5 | product | recovery | yes | recovery | - |
@@ -345,10 +345,10 @@ Undeclared: opencore-generic, opencore-mbp92.
 - **metalold-selectors** r10
   - `System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver`: edited (1 edit) from OCLP · AppleIntelHD4000GraphicsMTLDriver
   - `usr/lib/libmetalold-selectors.dylib`: from hao (row metalold_selectors)
-- **opencore-mbp91** r1
-  - `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: from OCLP · AMC-Override.kext
-  - `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: from OCLP · AGDP-Override.kext
-  - `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: from OCLP · AGPM-Override.kext
+- **opencore-mbp91** r2
+  - `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: edited (1 edit) from hao · opencore-mbp91
+  - `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: edited (1 edit) from hao · opencore-mbp91
+  - `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: edited (1 edit) from hao · opencore-mbp91
 - **rec-audio** r5
   - `System/Library/Extensions/AppleHDA.kext`: from OCLP · AppleHDA 26.0 Beta 1
   - `System/Library/Extensions/IOAudioFamily.kext`: from Tahoe donor · Tahoe IOAudioFamily.kext

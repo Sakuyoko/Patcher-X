@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "path": "EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist",
+ "origin": {
+  "kind": "hao",
+  "name": "opencore-mbp91",
+  "note": "written on the target by src/gmux_overrides.py from src/gmux/AppleGraphicsPowerManagement.json"
+ },
+ "applied_by": "opencore",
+ "edits": [
+  {
+   "id": "gmux-agpm-personality",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "IOKitPersonalities"
+    ],
+    "value": {}
+   },
+   "reason": "MacBookPro9,1 rows into AppleGraphicsPowerManagement (AGPM): the kext that holds the GPUs' power states"
+  }
+ ],
+ "sign": null
+}
