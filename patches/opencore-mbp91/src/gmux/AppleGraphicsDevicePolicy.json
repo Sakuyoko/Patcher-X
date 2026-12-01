@@ -1,21 +1,83 @@
 {
- "plist": "payloads/Kexts/Plists/AppleGraphicsDevicePolicy/Info.plist",
- "personality": "AppleGraphicsDevicePolicy",
- "version": "OCLP 3.0.0-rc.5 (upstream commit e2107e05d9ce574e9ac3fd8b223e20a2edb7ba53)",
- "table": "ConfigMap",
  "key": "MacBookPro9,1",
- "row": "none",
- "config": null,
- "fixed": {
+ "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsDevicePolicy/Info.plist's AppleGraphicsDevicePolicy personality, unchanged. This Mac's row is the personality's own (a table entry named \"none\" names its \"Default\"; a row given in full is AGPM's). src/gmux_overrides.py writes the personality as it is here under our own CFBundleIdentifier.",
+ "personality": "AppleGraphicsDevicePolicy",
+ "personality_keys": {
   "CFBundleIdentifier": "com.apple.driver.AppleGraphicsDevicePolicy",
+  "Config1": {
+   "GFX1": {
+    "unload": true
+   }
+  },
+  "Config2": {
+   "GFX0": {
+    "EDID": {
+     "index": 0
+    },
+    "FeatureControl": 12,
+    "unload": false
+   }
+  },
+  "Config3": {
+   "GFX0": {
+    "EDID": {
+     "index": 0
+    },
+    "FeatureControl": 12,
+    "unload": false
+   },
+   "IGPU": {
+    "unload": true
+   }
+  },
+  "Config4": {
+   "GFX0": {
+    "EDID": {
+     "index": 0
+    },
+    "FeatureControl": 12,
+    "unload": false
+   },
+   "IGPU": {
+    "unload": true
+   },
+   "display": {
+    "EDID": {
+     "index": 0
+    },
+    "FeatureControl": 12,
+    "unload": false
+   }
+  },
+  "ConfigMap": {
+   "MacBookPro10,1": "none",
+   "MacBookPro9,1": "none",
+   "MacPro6,1": "Config1",
+   "iMac13,1": "none",
+   "iMac13,2": "none",
+   "iMac14,1": "Config2",
+   "iMac14,2": "none",
+   "iMac14,3": "none",
+   "iMac14,4": "Config2",
+   "iMac15,1": "Config2",
+   "iMac17,1": "Config2",
+   "iMac18,2": "Config3",
+   "iMac18,3": "Config3",
+   "iMac19,1": "Config3",
+   "iMac19,2": "Config3",
+   "iMac20,1": "Config3",
+   "iMac20,2": "Config3",
+   "iMacPro1,1": "Config4"
+  },
   "Default": {
    "none": ""
   },
   "IOClass": "AppleGraphicsDevicePolicy",
   "IOMatchCategory": "AppleGraphicsDevicePolicy",
+  "IOProbeScore": 1000,
   "IOProviderClass": "AppleGraphicsDeviceControl",
-  "IOResourceMatch": "IOKit",
-  "IOProbeScore": 1000
+  "IOResourceMatch": "IOKit"
  },
- "note": "which frame buffer a display is activated on. Apple's row for this model is the string \"none\": the policy does nothing for it by model, so no display is activated or unloaded behind the GMUX's back. The 9,1 is in OCLP's AGDPSupport list, so OCLP's own config does not install this override on it; the image needs it because macOS 26/27 no longer ships the row"
+ "plist": "AppleGraphicsDevicePolicy",
+ "table": "ConfigMap"
 }

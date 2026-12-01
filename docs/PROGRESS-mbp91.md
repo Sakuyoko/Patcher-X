@@ -13,7 +13,7 @@ Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107
 | The target: model, board, 28 PCI devices, CPU flags, ESP and EFI settings | `pipeline/targets/mbp91.json` | done |
 | OCLP's ten patch sets for this Mac, 38 files on their donors | `tools/oclp-hardware/profiles/mbp91.json` | done |
 | Pack `mbp91`: what is this model's alone | `packs/mbp91.json` | done |
-| GMUX overrides (AppleMuxControl, AppleGraphicsDevicePolicy, AGPM) | `patches/opencore-mbp91` | done, **validated: no** |
+| GMUX overrides (AppleMuxControl, AppleGraphicsDevicePolicy, AGPM) | `patches/opencore-mbp91` | done, **validated: no**; see the assumption below |
 | Model gates (Sidecar, AirPlay to Mac, Continuity Camera) | `patches/golden-gate-model-gates-mbp91` | declared; sites wait for a 9,1 cache |
 | Profile, set and assembly of the 9,1 image | `pipeline/profiles/mbp91-beta-v0.0.1.json`, `pipeline/sets/mbp91-beta-v0.0.1.txt`, `pipeline/assemblies/mbp91-26B131-beta-v0.0.1.json` | done, plans clean |
 
@@ -26,11 +26,22 @@ Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107
   settings: `#Revision/Original-Model`, `#Revision/Spoofed-Model`, `OCLP-Model`, `PlatformInfo/DataHub/BoardProduct`
   and **`revblock`: `gmux,media` against `media`**. OCLP's `efi_builder/misc.py` appends `gmux` for MacBookPro6,x, 9,1
   and 10,1 only: RestrictEvents' GMUX block, for machines whose panel switches between two GPUs.
-- **OCLP's GMUX plists carry this model's rows, and the build does not install them.** `ConfigMap["MacBookPro9,1"]` is
+- **Not established in this tree: that the three drivers are in a Darwin 27 image at all.** The overrides are kexts
+  that attach to `AppleMuxControl`, `AppleGraphicsDevicePolicy` and `AGPMController`; whether those classes are in the
+  kernel collections of a macOS 27 image (`AppleMuxControl.kext` and `AppleGraphicsDevicePolicy.kext` inside
+  `AppleGraphicsControl.kext/Contents/PlugIns`, AGPM in `IOPlatformPluginFamily.kext`) cannot be read off anything this
+  repository holds: `pipeline/cache-rebuild/26B131-inputs.json` is a dyld-cache inventory and lists no S/L/E kexts at
+  all, and no other list here is an extension inventory. Both answers are prepared for: if the classes are there, the
+  overrides are what the drivers read; if they are not, the overrides load and attach to nothing, and the missing piece
+  is the drivers — OCLP's `Legacy GMUX` patch set already carries `AppleMuxControl.kext` (10.12.6) for exactly this,
+  and the more complete source is the same Apple kext from the 10.13.6 donor the Kepler set draws on. The first boot's
+  `kextstat` decides which, before anything about the mux itself can be judged.
+- **OCLP's GMUX plists carry this model's rows.** `ConfigMap["MacBookPro9,1"]` is
   `Config4` in AppleMuxControl and `none` in AppleGraphicsDevicePolicy, and `Machines["MacBookPro9,1"]` in AGPM has
-  both GPUs. The 9,1 is in OCLP's `AGDPSupport` list, so its own build installs no AGDP override, and AGPM's override
-  is read only while spoofing an SMBIOS. The image builds OCLP's config with `serial_settings: None`, so without
-  `opencore-mbp91` the 9,1 would run all three kexts on their defaults. The defaults are not this Mac: AppleMuxControl's
+  both GPUs. OCLP builds the ESP kexts for them in `efi_builder/graphics_audio.py::_spoof_handling`, whose first line
+  returns when `serial_settings` is `None` — and this image builds OCLP's config at exactly those settings, with a
+  `build-efi.py` of its own that never runs that code. So without `opencore-mbp91` a 9,1 image has none of the three,
+  and the drivers — if they are present — fall back to their `Default` entries, which are not this Mac: AppleMuxControl's
   `Default` is `NVDATesla,NVDA`, the 2012 pre-Kepler configuration, against this model's `Config4`
   (`FBDriver0 AppleIntelFramebuffer`, one frame buffer; `FBDriver1 NVDA`, four; `Policy 48`; `EnergySavingPolicy 1`).
 - **The GMUX rows are the whole reason this fork has a package of its own.** They are OCLP's data, byte for byte, in
@@ -45,20 +56,23 @@ Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107
 
 Listed as NEEDS VALIDATION, in the order a first boot settles them:
 
-1. **The three overrides load and this model's rows are the ones in use.** `ioreg -rn AppleMuxControl -l`,
+1. **Whether the three drivers are in the image**, `kextstat | grep -i -e MuxControl -e DevicePolicy -e AGPM` on the
+   first boot. Classes present: go to 2. Absent: the overrides are harmless but inert, and the fix is the drivers (the
+   `Legacy GMUX` port, or the 10.13.6 `AppleGraphicsControl.kext` from a donor), which is a new recipe rather than a
+   change to this one.
+2. **The three overrides load and this model's rows are the ones in use.** `ioreg -rn AppleMuxControl -l`,
    `ioreg -rn AGPM -l`, `ioreg -l | grep -A3 AppleGraphicsDevicePolicy`: `ConfigMap` with `MacBookPro9,1`, `Config4`'s
-   fields under it, `Machines` with both GPUs. This is the first thing to check and the only thing `opencore-mbp91`
-   claims.
-2. **Which GPU drives the panel**, at boot, after a switch forced by an external display, and after wake. The GT 650M
+   fields under it, `Machines` with both GPUs. This is the only thing `opencore-mbp91` claims.
+3. **Which GPU drives the panel**, at boot, after a switch forced by an external display, and after wake. The GT 650M
    has no Darwin 27 driver of its own beyond OCLP's Kepler set, and WindowServer on this model may stay on the HD 4000;
    the mux configuration still has to match the hardware the firmware left active.
-3. **Sleep and wake across the mux**: lid close and open, sleep with an external display attached, and the
+4. **Sleep and wake across the mux**: lid close and open, sleep with an external display attached, and the
    post-wake GPU state AGPM's 14 P-states govern.
-4. **The model gates' sites on a 9,1 cache**: the declared bytes are the 9,2's until a 26B131 x86_64 cache from this
+5. **The model gates' sites on a 9,1 cache**: the declared bytes are the 9,2's until a 26B131 x86_64 cache from this
    Mac is harvested; the planner refuses a cache whose sites are not the model's, so a wrong-site build cannot install.
-5. **The Thunderbolt display path** (`AppleThunderboltNHI` over the 9,1's own Thunderbolt controller) and HDMI audio
+6. **The Thunderbolt display path** (`AppleThunderboltNHI` over the 9,1's own Thunderbolt controller) and HDMI audio
    through the 650M (HDAU, 0x0e1b), neither of which the 13-inch has.
-6. **Everything else the 9,2 image claims** (see [progress.md](progress.md)) is inherited unmeasured on this model:
+7. **Everything else the 9,2 image claims** (see [progress.md](progress.md)) is inherited unmeasured on this model:
    startup time, Live Text, AirDrop, USB 3, SD, App Store.
 
 ## Assembly and build

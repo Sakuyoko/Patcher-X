@@ -366,7 +366,7 @@
     "AppleGraphicsDevicePolicy",
     "AppleGraphicsPowerManagement"
    ],
-   "note": "OCLP's plists carry this model's rows (see patches/opencore-mbp91); the model is named here so no OS recipe has to"
+   "note": "the Mac the override rows are keyed by (patches/opencore-mbp91); no OS recipe names it, and a target naming another Mac is refused"
   },
   "mediaanalysisd_off": true,
   "wireless_override": {

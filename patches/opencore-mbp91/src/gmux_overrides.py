@@ -21,6 +21,11 @@ tables only), and adds no Kernel.Add entry that is already there, so it can run 
 names the model the rows are keyed by ("gmux" -> "model"); a target without it installs nothing, and not a row is
 guessed.
 
+Each personality keeps Apple's IOMatchCategory where Apple's plist has one: the mux and the display policy are
+matched by class, and a different category there would stop them matching at all. AGPM matches by provider name
+(AGPMEnabler) and has no category in Apple's plist, so ours has none either. A row the table names by reference
+(AppleGraphicsDevicePolicy's "none") is written as the entry it names, exactly as OCLP's plist has it.
+
 What this does NOT establish: that Darwin 27's WindowServer changes GPU through the GMUX at all, that a switch
 survives sleep and wake, or what Thunderbolt displays do. Those are per-boot observations of a real MacBookPro9,1 and
 docs/PROGRESS-mbp91.md keeps them open.
@@ -36,40 +41,35 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / 'gmux'
 BUNDLE_PREFIX = 'com.hao.gmux'
 
-# One override: the JSON file holding its rows, the class Apple's driver is, the driver whose absence makes the
-# override pointless, and the tables this override's own config entries go into ("fixed" is rebuilt in full).
+# One override: the JSON file holding its rows. All three are installed for a Mac whose model has GMUX rows (OCLP's
+# build does the same: its AGDPSupport list is the Macs it adds the display-policy override for, and MacBookPro9,1 is
+# in it).
 OVERRIDES = (
     dict(name='AMC-Override', data='AppleMuxControl.json'),
-    dict(name='AGDP-Override', data='AppleGraphicsDevicePolicy.json',
-         needs=('com.apple.nvidia.driver.NVDAResman',)),
+    dict(name='AGDP-Override', data='AppleGraphicsDevicePolicy.json'),
     dict(name='AGPM-Override', data='AppleGraphicsPowerManagement.json'),
 )
 
 
 class Override:
-    """One override: our kext identifier, and the personality rebuilt from src/gmux/<data>."""
+    """One override: our kext identifier, and the personality from src/gmux/<data> (OCLP's, whole)."""
 
     def __init__(self, spec, rows):
         self.name = spec['name']
         self.rows = rows
         self.bundle_id = BUNDLE_PREFIX + '.' + self.name
-        self.needs = tuple(spec.get('needs', ()))
 
     def personality(self):
-        rows = self.rows
-        out = dict(rows['fixed'])
-        out['IOMatchCategory'] = self.bundle_id            # our kext, not Apple's identically named one
-        out[rows['table']] = {rows['key']: rows['row'] if rows['row'] is not None else rows['config'] or 'none'}
-        if isinstance(rows['config'], dict):
-            out.update(rows['config'])                     # the fields the table's row names (AppleMuxControl's Config4)
-        return out
+        """OCLP's personality as it is, whole: every personality key it has — the tables of the other models too —
+        and nothing of ours but nothing removed either. The row this Mac reads is in there by its own model name."""
+        return dict(self.rows['personality_keys'])
 
     def info_plist(self):
         return {
             'CFBundleDevelopmentRegion': 'English',
             'CFBundleIdentifier': self.bundle_id,
             'CFBundleInfoDictionaryVersion': '6.0',
-            'CFBundleName': self.rows['personality'],
+            'CFBundleName': self.name,
             'CFBundlePackageType': 'KEXT',
             'CFBundleShortVersionString': '1.0.0',
             'CFBundleSignature': '????',
@@ -101,24 +101,21 @@ def overrides(data):
 
 
 def provided(esp):
-    """The bundle identifiers the ESP's own kexts provide (its EFI/OC/Kexts); empty when there are none."""
+    """The bundle identifiers the ESP's own kexts provide (its EFI/OC/Kexts); empty when there are none. The tests use
+    it to show the overrides cover Apple's own kexts; nothing in the install depends on it."""
     ids = set()
     for plist in sorted((Path(esp) / 'EFI/OC/Kexts').glob('*.kext/Contents/Info.plist')):
         try:
             ids.add(plistlib.loads(plist.read_bytes()).get('CFBundleIdentifier', ''))
-        except Exception:                                  # a kext that will not parse is not a driver to rely on
+        except Exception:                                  # a kext that will not parse is not a kext to read
             continue
     return ids
 
 
 def plan(esp, data):
-    """[(override, why it is left out or None)] for DATA on ESP."""
-    have = provided(esp)
-    out = []
-    for override in overrides(data):
-        missing = [n for n in override.needs if n not in have] if have else list(override.needs)
-        out.append((override, 'its driver %s is not in this ESP\'s kexts' % ', '.join(missing) if missing else None))
-    return out
+    """[(override, why it is left out or None)] for DATA on ESP. ESP is not consulted: what the overrides need is
+    Apple's drivers, which every macOS 27 build has."""
+    return [(override, None) for override in overrides(data)]
 
 
 def kernel_entry(override):

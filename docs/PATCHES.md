@@ -716,9 +716,9 @@ Revision r10, status product. [Recipe](../patches/metalold-selectors/README.md)
 
 Revision r1, status experiment. [Recipe](../patches/opencore-mbp91/README.md)
 
-- `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: whole file from OCLP · AMC-Override.kext. Made at install by src/gmux_overrides.py from src/gmux/AppleMuxControl.json (OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleMuxControl/Info.plist's AppleMuxControl personality): our identifier, this model's ConfigMap row (MacBookPro9,1 -> Config4) and the fields of that configuration, byte for byte from OCLP's data; tests/test_gmux.py rebuilds it.
-- `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: whole file from OCLP · AGDP-Override.kext. Made at install by src/gmux_overrides.py from src/gmux/AppleGraphicsDevicePolicy.json (the same OCLP plist's AppleGraphicsDevicePolicy personality): this model's own row, Apple's "none"; installed only when the ESP carries the NVIDIA driver (needs com.apple.nvidia.driver.NVDAResman).
-- `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: whole file from OCLP · AGPM-Override.kext. Made at install by src/gmux_overrides.py from src/gmux/AppleGraphicsPowerManagement.json (the same OCLP plist's AGPM personality): this model's Machines row, both GPUs' power states; tests/test_gmux.py rebuilds it.
+- `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: whole file from OCLP · AMC-Override.kext. Made at install by src/gmux_overrides.py from src/gmux/AppleMuxControl.json: OCLP 3.0.0-rc.5's AppleMuxControl personality whole, this model's ConfigMap row (Config4) and the fields of that configuration included, under our bundle identifier; tests/test_gmux.py compares it with OCLP's plist.
+- `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: whole file from OCLP · AGDP-Override.kext. Made at install by src/gmux_overrides.py from src/gmux/AppleGraphicsDevicePolicy.json: OCLP's AppleGraphicsDevicePolicy personality whole, this model's row ("none") included, under our bundle identifier; tests/test_gmux.py compares it with OCLP's plist.
+- `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: whole file from OCLP · AGPM-Override.kext. Made at install by src/gmux_overrides.py from src/gmux/AppleGraphicsPowerManagement.json: OCLP's AGPM personality whole, this model's Machines row (14 P-states on GFX0, the IGPU heuristic) included, under our bundle identifier; tests/test_gmux.py compares it with OCLP's plist.
 
 ## rec-audio
 

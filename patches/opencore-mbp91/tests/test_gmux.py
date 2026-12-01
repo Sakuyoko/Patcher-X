@@ -1,8 +1,9 @@
-"""The GMUX overrides: the rows are OCLP's, the plists rebuild from them, install is idempotent and gated on the
-NVIDIA driver.
+"""The GMUX overrides: each personality is OCLP's, whole; install is idempotent; the model decides whether anything is
+installed.
 
 python3.14 -I -B -m unittest discover -s patches/opencore-mbp91/tests
 """
+import io
 import json
 import os
 import plistlib
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 PATCH = Path(__file__).resolve().parents[1]
@@ -17,25 +19,40 @@ TOP = PATCH.parents[1]
 SRC = PATCH / 'src'
 TARGET = json.loads((TOP / 'pipeline/targets/mbp91.json').read_text())
 DATA = SRC / 'gmux'
-# OCLP 3.0.0-rc.5's payload plists, when the caller has a checkout; the rows and every fixed key are compared with
-# them. Not required: the JSON in src/gmux is the data the build reads.
+# OCLP 3.0.0-rc.5's payload plists, when the caller has a checkout: every personality key is compared with them.
 OCLP_PAYLOADS = os.environ.get('HAO_OCLP_PAYLOADS')
 
 sys.path.insert(0, str(SRC))
 import gmux_overrides  # noqa: E402
 
+PLISTS = {'AMC-Override': ('AppleMuxControl', 'AppleMuxControl'),
+          'AGDP-Override': ('AppleGraphicsDevicePolicy', 'AppleGraphicsDevicePolicy'),
+          'AGPM-Override': ('AppleGraphicsPowerManagement', 'AGPM')}
 
-def payload_personality(plist, personality):
-    path = Path(OCLP_PAYLOADS) / 'Kexts/Plists' / plist / 'Info.plist'
-    return plistlib.loads(path.read_bytes())['IOKitPersonalities'][personality]
+
+def oclp_personality(plist, personality):
+    return plistlib.loads((Path(OCLP_PAYLOADS) / 'Kexts/Plists' / plist / 'Info.plist').read_bytes())['IOKitPersonalities'][personality]
 
 
-class Rows(unittest.TestCase):
-    def test_every_row_is_for_this_model(self):
-        for name in ('AppleMuxControl.json', 'AppleGraphicsDevicePolicy.json', 'AppleGraphicsPowerManagement.json'):
-            rows = json.loads((DATA / name).read_text())
-            self.assertEqual(rows['key'], 'MacBookPro9,1', name)
-            self.assertTrue(rows['fixed']['CFBundleIdentifier'].startswith('com.apple.'), name)
+class Data(unittest.TestCase):
+    def test_every_override_is_for_this_model(self):
+        for name, (plist, personality) in PLISTS.items():
+            rows = json.loads((DATA / (plist + '.json')).read_text())
+            self.assertEqual(rows['key'], TARGET['model'], plist)
+            self.assertEqual(rows['personality'], personality, plist)
+            self.assertIn(rows['key'], rows['personality_keys'][rows['table']], plist)
+
+    def test_the_matched_keys_are_apples(self):
+        # what decides whether our personality binds at all, from Apple's own plist (via OCLP's copy)
+        mux = json.loads((DATA / 'AppleMuxControl.json').read_text())['personality_keys']
+        self.assertEqual((mux['IOClass'], mux['IONameMatch'], mux['IOProviderClass'], mux['IOProbeScore']),
+                         ('AppleMuxControl', 'GMUX', 'IOACPIPlatformDevice', 1000))
+        policy = json.loads((DATA / 'AppleGraphicsDevicePolicy.json').read_text())['personality_keys']
+        self.assertEqual((policy['IOClass'], policy['IOProviderClass'], policy['IOResourceMatch']),
+                         ('AppleGraphicsDevicePolicy', 'AppleGraphicsDeviceControl', 'IOKit'))
+        power = json.loads((DATA / 'AppleGraphicsPowerManagement.json').read_text())['personality_keys']
+        self.assertEqual((power['IOClass'], power['IONameMatch'], power['IOProviderClass']),
+                         ('AGPMController', 'AGPMEnabler', 'IOPlatformPluginDevice'))
 
     def test_the_target_names_the_model(self):
         self.assertEqual(TARGET['platform_data']['gmux']['model'], 'MacBookPro9,1')
@@ -46,48 +63,72 @@ class Rows(unittest.TestCase):
         self.assertEqual(gmux_overrides.overrides({}), [])
         self.assertEqual(gmux_overrides.overrides(None), [])
         with self.assertRaises(ValueError):
-            gmux_overrides.overrides({'gmux': {'note': 'no model'}})   # a model is never guessed
+            gmux_overrides.overrides({'gmux': {'note': 'no model'}})          # a model is never guessed
         with self.assertRaises(ValueError):
-            gmux_overrides.overrides({'gmux': {'model': 'MacBookPro9,2'}})   # rows of another Mac
+            gmux_overrides.overrides({'gmux': {'model': 'MacBookPro9,2'}})    # rows of another Mac
 
     @unittest.skipUnless(OCLP_PAYLOADS, 'set HAO_OCLP_PAYLOADS (an OCLP checkout with payloads/)')
-    def test_the_rows_are_oclps(self):
+    def test_each_personality_is_oclps_whole(self):
         for override in gmux_overrides.overrides(TARGET['platform_data']):
-            rows = override.rows
-            source = payload_personality(rows['plist'].split('/')[-2], rows['personality'])
-            for key, value in rows['fixed'].items():
-                self.assertEqual(source[key], value, f'{rows["plist"]}: {key}')
-            self.assertEqual(source[rows['table']][rows['key']],
-                             rows['row'] if rows['row'] is not None else rows['config'], rows['plist'])
-            if isinstance(rows['config'], dict) and rows['row'] is not None:
-                self.assertEqual(source[rows['row']], rows['config'], rows['plist'])
-            self.assertEqual(set(rows['fixed']), {k for k in source if k != rows['table'] and not k.startswith('Config')})
+            plist, personality = PLISTS[override.name]
+            self.assertEqual(override.personality(), oclp_personality(plist, personality), override.name)
+
+    @unittest.skipUnless(OCLP_PAYLOADS, 'set HAO_OCLP_PAYLOADS (an OCLP checkout with payloads/)')
+    def test_this_models_row_is_the_one_oclp_ships(self):
+        rows = {n: oclp_personality(*PLISTS[n]) for n in PLISTS}
+        self.assertEqual(rows['AMC-Override']['ConfigMap']['MacBookPro9,1'], 'Config4')   # one Intel FB, four NVIDIA
+        self.assertEqual(rows['AMC-Override']['Config4']['NumberFramebuffers1'], 4)
+        self.assertEqual(rows['AMC-Override']['Config4']['Policy'], 48)
+        self.assertEqual(rows['AMC-Override']['Default']['FBDriver0'], 'NVDATesla,NVDA')  # the pre-Kepler default
+        self.assertEqual(rows['AGDP-Override']['ConfigMap']['MacBookPro9,1'], 'none')
+        machines = rows['AGPM-Override']['Machines']['MacBookPro9,1']
+        self.assertEqual(sorted(machines), ['GFX0', 'IGPU'])
+        self.assertEqual(machines['GFX0']['control-id'], 17)
+
+    def test_oclp_installs_all_three_for_this_model(self):
+        # OCLP's own rule (efi_builder/graphics_audio.py): AGDP only for its AGDPSupport models, AMC for MacBookPro9,1
+        # under a spoof, AGPM for every model not in NoAGPMSupport. This Mac is in AGDPSupport and not in
+        # NoAGPMSupport, and the image builds with serial_settings None (no spoof), so the image itself carries none of
+        # the three: the recipe is what puts them there.
+        self.assertEqual(TARGET['efi_build']['settings']['serial_settings'], 'None')
+        self.assertEqual(len(gmux_overrides.overrides(TARGET['platform_data'])), 3)
 
 
 class Plists(unittest.TestCase):
     def setUp(self):
         self.overrides = {o.name: o for o in gmux_overrides.overrides(TARGET['platform_data'])}
 
-    def test_our_identifiers_and_apples_class(self):
+    def test_our_bundle_apples_personality(self):
         for name, override in self.overrides.items():
             plist = override.info_plist()
             self.assertEqual(plist['CFBundleIdentifier'], 'com.hao.gmux.' + name)
             self.assertEqual(list(plist['IOKitPersonalities']), [override.rows['personality']])
             self.assertEqual(plist['OSBundleRequired'], 'Root')
+            personality = plist['IOKitPersonalities'][override.rows['personality']]
+            self.assertEqual(personality['CFBundleIdentifier'], override.rows['personality_keys']['CFBundleIdentifier'])
 
-    def test_the_mux_carries_its_configuration_and_the_row(self):
-        personality = self.overrides['AMC-Override'].personality()
-        self.assertEqual(personality['ConfigMap'], {'MacBookPro9,1': 'Config4'})
-        self.assertEqual(personality['FBDriver0'], 'AppleIntelFramebuffer')     # Config4's fields, not Default's
-        self.assertEqual(personality['FBDriver1'], 'NVDA')
-        self.assertEqual((personality['NumberFramebuffers0'], personality['NumberFramebuffers1']), (1, 4))
-        self.assertEqual(personality['Policy'], 48)
+    def test_the_mux_keeps_apples_category_and_this_models_configuration(self):
+        mux = self.overrides['AMC-Override'].personality()
+        self.assertEqual(mux['IOMatchCategory'], 'AppleMuxControl')      # how the class match is made; not ours to change
+        self.assertEqual(mux['ConfigMap']['MacBookPro9,1'], 'Config4')
+        self.assertEqual(mux['Config4']['FBDriver0'], 'AppleIntelFramebuffer')     # Config4's fields, not Default's
+        self.assertEqual(mux['Config4']['FBDriver1'], 'NVDA')
+        self.assertEqual((mux['Config4']['NumberFramebuffers0'], mux['Config4']['NumberFramebuffers1']), (1, 4))
+        self.assertEqual(mux['Config4']['Policy'], 48)
 
-    def test_the_policy_keeps_apples_none_and_the_power_table_both_gpus(self):
-        self.assertEqual(self.overrides['AGDP-Override'].personality()['ConfigMap'], {'MacBookPro9,1': 'none'})
-        machines = self.overrides['AGPM-Override'].personality()['Machines']
-        self.assertEqual(sorted(machines['MacBookPro9,1']), ['GFX0', 'IGPU'])
-        self.assertEqual(machines['MacBookPro9,1']['GFX0']['control-id'], 17)
+    def test_the_policy_keeps_apples_none_and_the_unused_tables(self):
+        policy = self.overrides['AGDP-Override'].personality()
+        self.assertEqual(policy['ConfigMap']['MacBookPro9,1'], 'none')
+        self.assertEqual(policy['Default'], {'none': ''})                 # what "none" names
+        self.assertIn('Config1', policy)                                  # other models' tables: OCLP's, kept whole
+
+    def test_the_power_table_has_both_gpus_and_no_category(self):
+        power = self.overrides['AGPM-Override'].personality()
+        self.assertNotIn('IOMatchCategory', power)                        # Apple's has none: provider-name match
+        machines = power['Machines']['MacBookPro9,1']
+        self.assertEqual(sorted(machines), ['GFX0', 'IGPU'])
+        self.assertEqual(machines['GFX0']['control-id'], 17)
+        self.assertEqual(machines['IGPU']['control-id'], 16)
 
     def test_a_codeless_kext_has_no_executable(self):
         for name in self.overrides:
@@ -113,23 +154,27 @@ class Install(unittest.TestCase):
 
     def test_installs_three_and_adds_three_entries_once(self):
         esp = self.esp()
-        self.assertEqual(gmux_overrides.install(esp, TARGET['platform_data'], out=open(os.devnull, 'w')),
+        self.assertEqual(gmux_overrides.install(esp, TARGET['platform_data'], out=io.StringIO()),
                          ['AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'])
         self.assertEqual(self.kernel(esp), ['AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'])
-        gmux_overrides.install(esp, TARGET['platform_data'], out=open(os.devnull, 'w'))
+        gmux_overrides.install(esp, TARGET['platform_data'], out=io.StringIO())
         self.assertEqual(self.kernel(esp), ['AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'])
         for name in self.kernel(esp):
             info = plistlib.loads((esp / 'EFI/OC/Kexts' / name / 'Contents/Info.plist').read_bytes())
-            self.assertEqual(info['CFBundlePackageType'], 'KEXT')
+            self.assertEqual((info['CFBundlePackageType'], info['CFBundleIdentifier']),
+                             ('KEXT', 'com.hao.gmux.' + name[:-5]))
 
-    def test_without_the_nvidia_driver_the_mux_and_power_tables_only(self):
-        esp = self.esp(nvidia=False)
-        gmux_overrides.install(esp, TARGET['platform_data'], out=open(os.devnull, 'w'))
-        self.assertEqual(self.kernel(esp), ['AMC-Override.kext', 'AGPM-Override.kext'])
+    def test_the_same_three_with_or_without_the_nvidia_driver(self):
+        # the drivers are Apple's or OCLP's System kexts, not ESP kexts: a missing NVDAResman.kext in Kernel.Add does
+        # not make the display policy pointless (OCLP adds it for this model either way)
+        for nvidia in (True, False):
+            esp = self.esp(nvidia=nvidia)
+            gmux_overrides.install(esp, TARGET['platform_data'], out=io.StringIO())
+            self.assertEqual(self.kernel(esp), ['AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'])
 
     def test_an_esp_with_kexts_from_another_model_installs_nothing(self):
         esp = self.esp()
-        self.assertEqual(gmux_overrides.install(esp, {}, out=open(os.devnull, 'w')), [])
+        self.assertEqual(gmux_overrides.install(esp, {}, out=io.StringIO()), [])
         self.assertEqual(self.kernel(esp), [])
 
     def test_the_cli_reads_the_target_and_changes_nothing_in_plan(self):

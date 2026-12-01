@@ -22,23 +22,28 @@ gets each driver's `Default` behaviour instead, which on a 2012 dual-GPU machine
 configuration (one Intel frame buffer against four NVIDIA ones, `Policy 48`, `EnergySavingPolicy 1`) is Apple's
 per-model choice, and AGPM without a machine row leaves the NVIDIA card at a fixed state.
 
-OCLP installs the same three overrides (`AMC-Override.kext`, `AGDP-Override.kext`, `AGPM-Override.kext`), but not on
-this model: `MacBookPro9,1` is in its `AGDPSupport` list, and it only reads `AGPM-Override` while spoofing an SMBIOS.
-The image builds OCLP's OpenCore configuration with `serial_settings: None`, so on this Mac OCLP's build carries none
-of the three.
+OCLP builds the same three overrides (`AMC-Override.kext`, `AGDP-Override.kext`, `AGPM-Override.kext`) in
+`efi_builder/graphics_audio.py::_spoof_handling`, which is what its `AGDPSupport` list and `NoAGPMSupport` are for:
+the display-policy override for the Macs in `AGDPSupport` (`MacBookPro9,1` among them), the power-table one for every
+model outside `NoAGPMSupport`, and the mux one for `MacBookPro9,1` alone. All of it sits behind `_spoof_handling`'s first line: with
+`serial_settings: None` OCLP adds none of the three. **And that whole step is not in this fork's build anyway**:
+`pipeline/stages/build-efi.py` in this tree builds OCLP's OpenCore configuration itself, from its model data, and
+`opencore-mbp92` adds only the 9,2's early Tahoe display and Ethernet kexts. So this recipe is the only thing that puts
+the three overrides into a 9,1 image — not a correction of OCLP but the same port it makes, done here because this
+tree's build path never runs the code that makes it. The rows are OCLP's `payloads/Kexts/Plists`, unchanged.
 
 ## How it works
 
 `apply.sh` runs `src/gmux_overrides.py install`, which for each override:
 
-1. rebuilds the personality from `src/gmux/<name>.json`: OCLP's fixed keys for the class (`IOClass`, `IONameMatch`,
-   `IOProviderClass`, `IOProbeScore`, `IOUserClientClass`, `IOResourceMatch`, `LionOS`, `Default`) plus this model's row
-   under the table the class reads, plus, for AppleMuxControl, the fields of the configuration the row names
-   (`Config4`, merged under their own names as OCLP's plist has them);
-2. writes it as `EFI/OC/Kexts/<NAME>.kext/Contents/Info.plist` with **our** `CFBundleIdentifier` and
-   `IOMatchCategory` (`com.hao.gmux.<NAME>`) and Apple's `CFBundleIdentifier` as the personality's, which is how
-   OCLP's overrides are keyed too: the system's copy of the kext is what the personality belongs to, and Apple's file
-   is never touched;
+1. writes the personality **whole**, from `src/gmux/<name>.json`: every key OCLP's plist has, every other model's
+   table, and this Mac's row where Apple's plist has it. Nothing is trimmed and nothing is invented — the tests compare
+   it with OCLP's payload plist key by key when a checkout is on hand. That matters because the keys that decide whether
+   our personality matches at all (`IOClass`, `IONameMatch`, `IOProviderClass`, `IOProbeScore`) and the ones the
+   driver's class match is made by (`IOMatchCategory`) must be Apple's, not ours;
+2. writes it as `EFI/OC/Kexts/<NAME>.kext/Contents/Info.plist` with **our** bundle `CFBundleIdentifier`
+   (`com.hao.gmux.<NAME>`) and Apple's inside the personality, which is how OCLP's overrides are keyed too: the
+   personality belongs to a kext the system owns, and Apple's file is never touched;
 3. appends one `Kernel.Add` entry (`ExecutablePath` empty, the kext is codeless) unless it is already there, so a
    second run changes nothing.
 
@@ -46,10 +51,10 @@ The three kexts are the only files this recipe declares. The `Kernel.Add` entrie
 `EFI/OC/config.plist` belongs to the OpenCore layer: `hao-opencore` rewrites it whole afterwards (and `opencore-mbp92`
 declares no such entry either).
 
-`AGDP-Override` is installed only when the ESP carries the NVIDIA driver
-(`com.apple.nvidia.driver.NVDAResman` among its kexts): on an image without it the policy has nothing to switch. Every
-left-out override is named in the build log. The model the rows are keyed by is the target's `platform_data`
-(`"gmux": {"model": "MacBookPro9,1"}`), so an OS-layer recipe names no Mac: a target without it installs nothing.
+All three go in together: OCLP adds the same three for this model, and none of them depends on the ESP carrying a
+NVIDIA kext (the drivers they name are Apple's and OCLP's System kexts). The model the rows are keyed by is the
+target's `platform_data` (`"gmux": {"model": "MacBookPro9,1"}`), so an OS-layer recipe names no Mac: a target without
+it installs nothing, and a target naming another Mac is refused rather than given rows that are not its own.
 
 The rows are OCLP's, copied from `payloads/Kexts/Plists` of OpenCore Legacy Patcher 3.0.0-rc.5 (upstream commit
 `e2107e05d9ce574e9ac3fd8b223e20a2edb7ba53`), BSD 4-Clause; see [NOTICE.md](../../NOTICE.md). The NVIDIA graphics
@@ -58,10 +63,18 @@ this target (ten patch sets instead of the 9,2's nine).
 
 ## What this does not claim
 
-Nothing here was measured on a MacBookPro9,1. The overrides give the released drivers the tables they read on
-supported hardware; whether Darwin 27's WindowServer and SkyLight actually change GPU through the GMUX, what happens
-on sleep and wake across a switch, and the Thunderbolt display path are per-boot observations, listed as open in
-[docs/PROGRESS-mbp91.md](../../docs/PROGRESS-mbp91.md).
+Nothing here was measured on a MacBookPro9,1, and one thing in front of the ceremony is not established in this tree:
+**that a Darwin 27 image still contains the three drivers at all** (`AppleMuxControl.kext` and
+`AppleGraphicsDevicePolicy.kext` inside `AppleGraphicsControl.kext/Contents/PlugIns`, AGPM in `IOPlatformPluginFamily`).
+Apple dropped both machines' models, and a kext with no model left is a candidate for removal; none of this tree's
+lists of the image's extensions is a S/L/E inventory, so this fork cannot yet say either way. If the drivers are gone,
+these three overrides load and attach to nothing: the evidence is `kextstat | grep -i -e MuxControl -e DevicePolicy -e
+AGPM` on the first boot, and if it comes back empty the missing piece is the drivers themselves — OCLP's own
+`Legacy GMUX` patch set ported from the 10.12.6 donor into this set. Both outcomes are written down in
+[docs/PROGRESS-mbp91.md](../../docs/PROGRESS-mbp91.md) as the first thing the first boot settles.
+
+Beyond that: whether Darwin 27's WindowServer and SkyLight actually change GPU through the GMUX, what happens on sleep
+and wake across a switch, and the Thunderbolt display path are per-boot observations, also listed there.
 
 ## Verify
 
