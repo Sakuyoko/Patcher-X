@@ -28,14 +28,6 @@
     "name": "AGPM-Override.kext",
     "note": "made at install by src/gmux_overrides.py from src/gmux/AppleGraphicsPowerManagement.json (the same OCLP plist's AGPM personality): this model's Machines row, both GPUs' power states; tests/test_gmux.py rebuilds it"
    }
-  },
-  {
-   "path": "EFI/OC/config.plist",
-   "origin": {
-    "kind": "oclp",
-    "name": "config.plist",
-    "note": "the image's OpenCore configuration (pipeline/stages/build-efi.py from OCLP's model data, then opencore-mbp92, then this recipe, then hao-opencore): this recipe appends three Kernel.Add entries, one per override, and changes nothing else; the reasons for the three are the target's opencore_reasons"
-   }
   }
  ],
  "requires": {

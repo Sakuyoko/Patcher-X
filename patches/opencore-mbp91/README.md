@@ -42,6 +42,10 @@ of the three.
 3. appends one `Kernel.Add` entry (`ExecutablePath` empty, the kext is codeless) unless it is already there, so a
    second run changes nothing.
 
+The three kexts are the only files this recipe declares. The `Kernel.Add` entries it appends are configuration, and
+`EFI/OC/config.plist` belongs to the OpenCore layer: `hao-opencore` rewrites it whole afterwards (and `opencore-mbp92`
+declares no such entry either).
+
 `AGDP-Override` is installed only when the ESP carries the NVIDIA driver
 (`com.apple.nvidia.driver.NVDAResman` among its kexts): on an image without it the policy has nothing to switch. Every
 left-out override is named in the build log. The model the rows are keyed by is the target's `platform_data`
