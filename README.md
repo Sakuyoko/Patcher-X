@@ -32,7 +32,7 @@ three kernel extensions — the GMUX and the card it switches to.
 | **`revblock=gmux`** | Only a dual-GPU Mac gets it: `media` becomes `gmux,media` | `pipeline/targets/mbp91.json` |
 | **Model gates, pack, profile, set, assembly** | A 9,1 image that plans clean, end to end | `pipeline/targets`, `packs`, `pipeline/profiles`, `pipeline/sets`, `pipeline/assemblies` |
 | **Wi-Fi recorded as hardware** | The stock card is a BCM4331 (`0x14e4:0x4331`), which OCLP files under `AirPortBrcm4360` — the Modern Wireless path, not Legacy. The injector is what gives `0x4331` a personality in `AirPortBrcmNIC`, whose own match is `0x43ba/0x43a3/0x43a0` only | `platform_data.wireless` |
-| **A second Mac: iMac13,2** | The 27-inch Late 2012 iMac: same ten patch sets, its own pack, and **two** GMUX overrides (AGDP and AGPM — no AppleMuxControl, because OCLP's table has no row for this model), its Wi-Fi on RP03 instead of RP02 | [`patches/opencore-imac132`](patches/opencore-imac132/README.md), [`docs/PROGRESS-imac132.md`](docs/PROGRESS-imac132.md) |
+| **A second Mac: iMac13,2** | The 27-inch Late 2012 iMac: the same ten patch sets and its own pack. **No GMUX work** — it has one display GPU (a GeForce GTX 660M/675MX/680MX) and no mux, unlike the 15-inch; the HD 4000 is an iGPU with no display output. Its Wi-Fi sits on RP03 instead of RP02 | [`docs/PROGRESS-imac132.md`](docs/PROGRESS-imac132.md) |
 
 ### The GMUX, in one paragraph
 
@@ -58,10 +58,11 @@ it — whether the three drivers are in the image at all, whether the overrides 
 and wake across the mux, and the radio on this chassis. `kextstat`, `ioreg` and `system_profiler` commands for each are
 in that file.
 
-The 27-inch iMac (iMac13,2) is the third target: the same recipes plus its own pack and its own two GMUX overrides
-(AppleGraphicsDevicePolicy and AGPM — no AppleMuxControl, because OCLP's table has no row for this model). What that
-adds and what is unmeasured on it is **[docs/PROGRESS-imac132.md](docs/PROGRESS-imac132.md)**; nothing about it has
-been read off the machine.
+The 27-inch iMac (iMac13,2) is the third target: the same recipes plus its own pack. It is **not** a second GMUX
+machine — the panel hangs off a single NVIDIA Kepler card, with no mux and the HD 4000 unwired — so it needs no mux
+override and none was invented for it. What it needs instead is the `Nvidia Kepler` patch set, which is mandatory
+there rather than an extra. What is unmeasured on it is **[docs/PROGRESS-imac132.md](docs/PROGRESS-imac132.md)**;
+nothing about it has been read off the machine.
 
 The 13-inch status, from upstream, is inherited unmeasured on these models: `docs/progress.md`, and the table in
 [docs/gallery.md](docs/gallery.md) for what the graphics stack does once it runs.

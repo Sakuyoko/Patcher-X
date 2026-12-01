@@ -1,16 +1,16 @@
 {
  "model": "iMac13,2",
  "board_id": "Mac-FC02E91DDD3FA6A4",
- "gpu": "Intel HD Graphics 4000 (Ivy Bridge, 0x0166) and NVIDIA Kepler (GT 640M/650M class, 0x0fd5 family) behind Apple's GMUX",
+ "gpu": "a single display GPU: NVIDIA Kepler (GeForce GTX 660M 0x0fe0, GTX 675MX 0x11a2 or GTX 680MX 0x11a3, 1-2 GB GDDR5). The HD 4000 in the Ivy Bridge CPU is not wired to the panel and there is no GMUX and no mux switching: the iMac drives its 2560x1440 display from the NVIDIA card alone",
  "facts": {
   "gpu": [
-   "intel-ivb",
-   "nvidia-kepler"
+   "nvidia-kepler",
+   "intel-ivb"
   ],
   "firmware": "none",
   "cpu": "the stock iMac13,2's Core i5-3470S or i7-3770 (4 cores, 8 threads, 2.9-3.9 GHz), no AVX2, as on the 9,1",
   "third_party_sata_ssd": "the 1 TB 3.5-inch SATA HDD people replace with an SSD; affects the OpenCore build only",
-  "note": "iMac (27-inch, Late 2012): 2560x1440 panel, 8 GB RAM, 1 TB 3.5-inch HDD, Ivy Bridge, HD 4000 and Kepler behind the GMUX. No battery, trackpad or keyboard backlight; three USB 3 ports, an SD slot, Gigabit Ethernet and Thunderbolt."
+  "note": "iMac (27-inch, Late 2012), A1419: 2560x1440 panel driven by the NVIDIA Kepler card alone (GTX 660M 0x0fe0 / GTX 675MX 0x11a2 / 680MX 0x11a3), no GMUX and no mux switching. The HD 4000 is present in the CPU as an iGPU with no display output, which is why both gpu families are recorded here while only the Kepler card drives the panel. 8 GB, 1 TB 3.5-inch HDD, Ivy Bridge, no battery/trackpad/keyboard backlight; four USB 3 ports, SD, Gigabit Ethernet, Thunderbolt."
  },
  "esp": {
   "path": "store/cache/esp/01-pristine-ESP-imac132.tar",
@@ -354,14 +354,6 @@
   }
  },
  "platform_data": {
-  "gmux": {
-   "model": "iMac13,2",
-   "renamed_in": [
-    "AppleGraphicsDevicePolicy",
-    "AppleGraphicsPowerManagement"
-   ],
-   "note": "the Mac the override rows are keyed by (patches/opencore-imac132). OCLP lists iMac13,2 in AGDPSupport and not in NoAGPMSupport, so it adds the display-policy and power-table overrides for this model; it adds AppleMuxControl for MacBookPro9,1 alone, and its AMC ConfigMap has no iMac13,2 row, so this target has no mux override. Its DualGPUPatch/IntelNvidiaDRM entries are OpenCore DeviceProperties (GFX0, agdpmod/shikigva), which the OpenCore layer owns, not a kext"
-  },
   "wireless": {
    "pci": "0x14e4:0x4331",
    "acpi_name": "ARPT",

@@ -7,9 +7,9 @@ Tested with macOS 27.2.1 (26B131) on the MacBookPro9,2, 2026-11-14 to 2026-11-15
 
 The 15-inch Mid 2012 MacBook Pro (MacBookPro9,1: the same platform with a second GPU, NVIDIA's GT 650M, behind
 Apple's GMUX) is built from the same recipes plus its own pack; what that adds and what is unmeasured on it is
-[PROGRESS-mbp91](PROGRESS-mbp91.md). The 27-inch iMac (iMac13,2: the same Ivy Bridge generation, HD 4000 and a Kepler
-behind Apple's GMUX, 2560×1440) is the third target, added from OCLP's own model data and **not yet built or booted**:
-[PROGRESS-imac132](PROGRESS-imac132.md). [The 26B131 repair review](repair-review-26B131.md) records earlier
+[PROGRESS-mbp91](PROGRESS-mbp91.md). The 27-inch iMac (iMac13,2: the same Ivy Bridge generation, 2560×1440, and a single NVIDIA Kepler
+driving the panel with no GMUX and no mux) is the third target, added from OCLP's own model data and **not yet built
+or booted**: [PROGRESS-imac132](PROGRESS-imac132.md). [The 26B131 repair review](repair-review-26B131.md) records earlier
 evidence.
 
 **Working**

@@ -17,7 +17,6 @@ metal-compiler-compat
 golden-gate-live-text-shared
 golden-gate-shared-cache-install
 golden-gate-native-identities
-opencore-imac132                   # the 9,1's GMUX overrides (AppleMuxControl, AppleGraphicsDevicePolicy, AGPM) as codeless kexts in the ESP; right before hao-opencore, which reads the config it completes
 hao-opencore
 golden-gate-live-text-service
 golden-gate-user-seed
