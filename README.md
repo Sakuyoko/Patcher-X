@@ -78,10 +78,12 @@ Use it only on a **dedicated test Mac** whose contents you can lose.
 ## Install
 
 On a Mac running macOS 13 or newer — **not** one already running this system — with a USB drive of at least 64 GB and
-about 26 GB free:
+about 26 GB free. This fork publishes no installer of its own, and there is none to publish yet: the image has not been
+built for a MacBookPro9,1. The command below is upstream's kit, which makes the 13-inch image; the 15-inch image is what
+`pipeline/` in this repository assembles once built.
 
 ```sh
-curl -fsSL https://github.com/Sakuyoko/Patcher-X/releases/download/27.2.1-26B131.1/hao -o hao && sh hao
+curl -fsSL https://github.com/lythka/hao-assets/releases/download/27.2.1-26B131.1/hao -o hao && sh hao
 ```
 
 Choose the target Mac and the USB drive, confirm, and enter your password when asked. Making the installer takes about
