@@ -260,7 +260,7 @@ class Target(unittest.TestCase):
         self.assertEqual(TARGET['oclp_hardware_profile']['model'], 'iMac13,2')
         self.assertEqual(TARGET['oclp_hardware_profile']['board_id'], 'Mac-FC02E91DDD3FA6A4')
         # nothing about this machine was read off it: no ioreg, no sysctl, no iMac13,2 ESP
-        self.assertIn('NOT RECORDED', TARGET['oclp_hardware_profile']['sources']['cpu.name, cpu.leafs, cpu.flags, pci'])
+        self.assertIn('NOT MEASURED', TARGET['oclp_hardware_profile']['sources']['cpu.name, cpu.leafs, cpu.flags, pci'])
         self.assertEqual(TARGET['platform_data']['gmux']['renamed_in'],
                          ['AppleGraphicsDevicePolicy', 'AppleGraphicsPowerManagement'])
         self.assertEqual(TARGET['platform_data']['model_gates'], {})
