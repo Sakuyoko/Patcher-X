@@ -1,0 +1,47 @@
+{
+ "plist": "payloads/Kexts/Plists/AppleMuxControl/Info.plist",
+ "personality": "AppleMuxControl",
+ "version": "OCLP 3.0.0-rc.5 (upstream commit e2107e05d9ce574e9ac3fd8b223e20a2edb7ba53)",
+ "table": "ConfigMap",
+ "key": "MacBookPro9,1",
+ "row": "Config4",
+ "config": {
+  "BacklightSmoothing": 8,
+  "DebounceAppExit": 0,
+  "DebounceHDP": 0,
+  "DisableTerminationControl": 0,
+  "EnergySavingPolicy": 1,
+  "FBDriver0": "AppleIntelFramebuffer",
+  "FBDriver1": "NVDA",
+  "FeatureMask": 132096,
+  "GLDriver0": "Gen7Accelerator,IntelAcceleratorClassic,IntelAccelerator",
+  "GLDriver1": "NVKernel,nvAccelerator",
+  "GPUMinimumOffTime": 50,
+  "HDADriver1": "AppleHDAController",
+  "HPDInterval": 2000,
+  "NumberFramebuffers0": 1,
+  "NumberFramebuffers1": 4,
+  "Policy": 48,
+  "PowerUpCompensation": 0,
+  "PowerUpDownSequence": 1,
+  "PowerUpPCILinkOnSleep": 1
+ },
+ "fixed": {
+  "CFBundleIdentifier": "com.apple.driver.AppleMuxControl",
+  "Default": {
+   "EnergySavingPolicy": 1,
+   "FBDriver0": "NVDATesla,NVDA",
+   "FBDriver1": "NVDATesla,NVDA",
+   "GLDriver0": "NVKernel",
+   "GLDriver1": "NVKernel"
+  },
+  "IOClass": "AppleMuxControl",
+  "IOMatchCategory": "AppleMuxControl",
+  "IONameMatch": "GMUX",
+  "IOProviderClass": "IOACPIPlatformDevice",
+  "IOUserClientClass": "AppleGraphicsControlClient",
+  "LionOS": 1,
+  "IOProbeScore": 1000
+ },
+ "note": "the GMUX, the switch between the two GPUs, as Apple's own driver configures it on a 15-inch 2012 MacBook Pro: FBDriver0 AppleIntelFramebuffer with one frame buffer, FBDriver1 NVDA with four, Policy 48, EnergySavingPolicy 1, FeatureMask 132096. ConfigMap's row for this model is the name of the configuration the fields live under (Config4), so the installed personality carries both: ConfigMap {model: Config4} and the Config4 fields, as OCLP's plist does"
+}

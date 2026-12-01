@@ -1,0 +1,74 @@
+# Progress: MacBookPro9,1 (15-inch, Mid 2012)
+
+What this fork adds for the 15-inch MacBook Pro, what it inherited unchanged, and what is open. The image is the
+MacBookPro9,2's (see [progress.md](progress.md)) plus this model's own files; nothing here changes the 9,2 image.
+
+The machine: MacBookPro9,1, board `Mac-4B7AC7E43945597E`, Core i7-3615QM, 16 GB (two 8 GB SO-DIMMs), 512 GB SATA SSD,
+Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107) behind Apple's GMUX, BCM4331 Wi-Fi.
+
+## What is in the tree
+
+| Piece | Where | State |
+|---|---|---|
+| The target: model, board, 28 PCI devices, CPU flags, ESP and EFI settings | `pipeline/targets/mbp91.json` | done |
+| OCLP's ten patch sets for this Mac, 38 files on their donors | `tools/oclp-hardware/profiles/mbp91.json` | done |
+| Pack `mbp91`: what is this model's alone | `packs/mbp91.json` | done |
+| GMUX overrides (AppleMuxControl, AppleGraphicsDevicePolicy, AGPM) | `patches/opencore-mbp91` | done, **validated: no** |
+| Model gates (Sidecar, AirPlay to Mac, Continuity Camera) | `patches/golden-gate-model-gates-mbp91` | declared; sites wait for a 9,1 cache |
+| Profile, set and assembly of the 9,1 image | `pipeline/profiles/mbp91-beta-v0.0.1.json`, `pipeline/sets/mbp91-beta-v0.0.1.txt`, `pipeline/assemblies/mbp91-26B131-beta-v0.0.1.json` | done, plans clean |
+
+## What the research established
+
+- **OCLP selects ten patch sets for this Mac, the 9,2's nine plus `Nvidia Kepler`**: the GeForce, NVDAGK100Hal,
+  NVDAResman and NVDAStartup kexts and the GeForce GL/MTL/VA/AIR bundles from Catalina (12.0 Beta 6 / 11.0 Beta 3),
+  plus ImageIO, CMPhoto and GPUCompiler from the donor. The HD 4000 side is the same `Intel Ivy Bridge` set.
+- **The 9,1 and 9,2 OpenCore configs differ in five keys**, from OCLP's own `BuildOpenCore` for both models at the same
+  settings: `#Revision/Original-Model`, `#Revision/Spoofed-Model`, `OCLP-Model`, `PlatformInfo/DataHub/BoardProduct`
+  and **`revblock`: `gmux,media` against `media`**. OCLP's `efi_builder/misc.py` appends `gmux` for MacBookPro6,x, 9,1
+  and 10,1 only: RestrictEvents' GMUX block, for machines whose panel switches between two GPUs.
+- **OCLP's GMUX plists carry this model's rows, and the build does not install them.** `ConfigMap["MacBookPro9,1"]` is
+  `Config4` in AppleMuxControl and `none` in AppleGraphicsDevicePolicy, and `Machines["MacBookPro9,1"]` in AGPM has
+  both GPUs. The 9,1 is in OCLP's `AGDPSupport` list, so its own build installs no AGDP override, and AGPM's override
+  is read only while spoofing an SMBIOS. The image builds OCLP's config with `serial_settings: None`, so without
+  `opencore-mbp91` the 9,1 would run all three kexts on their defaults. The defaults are not this Mac: AppleMuxControl's
+  `Default` is `NVDATesla,NVDA`, the 2012 pre-Kepler configuration, against this model's `Config4`
+  (`FBDriver0 AppleIntelFramebuffer`, one frame buffer; `FBDriver1 NVDA`, four; `Policy 48`; `EnergySavingPolicy 1`).
+- **The GMUX rows are the whole reason this fork has a package of its own.** They are OCLP's data, byte for byte, in
+  `patches/opencore-mbp91/src/gmux/*.json`, rebuilt into codeless kexts at install time with our own identifiers.
+- **The model-gates edit is model-neutral already** (`golden-gate-userspace`'s `src/model_gates.py` reads the target's
+  `platform_data`), so the 9,1 needs only its declaration and its own rename (added to the target as `NacBookPro9,1`).
+- **Wireless**: the stock 9,1 has a BCM4331 (0x4331, `AirPortBrcm4360`), which OCLP's `Legacy Wireless` does not
+  cover; the Modern Wireless path (`IO80211FamilyLegacy` + `AirPortBrcmNIC`) is what the image builds. An upgraded
+  BCM43602 (0x43ba) would change the injector selection, which is why the target records it as `wireless_override`.
+
+## What is open
+
+Listed as NEEDS VALIDATION, in the order a first boot settles them:
+
+1. **The three overrides load and this model's rows are the ones in use.** `ioreg -rn AppleMuxControl -l`,
+   `ioreg -rn AGPM -l`, `ioreg -l | grep -A3 AppleGraphicsDevicePolicy`: `ConfigMap` with `MacBookPro9,1`, `Config4`'s
+   fields under it, `Machines` with both GPUs. This is the first thing to check and the only thing `opencore-mbp91`
+   claims.
+2. **Which GPU drives the panel**, at boot, after a switch forced by an external display, and after wake. The GT 650M
+   has no Darwin 27 driver of its own beyond OCLP's Kepler set, and WindowServer on this model may stay on the HD 4000;
+   the mux configuration still has to match the hardware the firmware left active.
+3. **Sleep and wake across the mux**: lid close and open, sleep with an external display attached, and the
+   post-wake GPU state AGPM's 14 P-states govern.
+4. **The model gates' sites on a 9,1 cache**: the declared bytes are the 9,2's until a 26B131 x86_64 cache from this
+   Mac is harvested; the planner refuses a cache whose sites are not the model's, so a wrong-site build cannot install.
+5. **The Thunderbolt display path** (`AppleThunderboltNHI` over the 9,1's own Thunderbolt controller) and HDMI audio
+   through the 650M (HDAU, 0x0e1b), neither of which the 13-inch has.
+6. **Everything else the 9,2 image claims** (see [progress.md](progress.md)) is inherited unmeasured on this model:
+   startup time, Live Text, AirDrop, USB 3, SD, App Store.
+
+## Assembly and build
+
+```sh
+python3 -I pipeline/patches.py packs pipeline/targets/mbp91.json
+python3 -I pipeline/patches.py plan pipeline/sets/mbp91-beta-v0.0.1.txt pipeline/targets/mbp91.json 26B131/25G342 --packs auto
+```
+
+The assembly is `pipeline/assemblies/mbp91-26B131-beta-v0.0.1.json`: macOS 27.2.1 (26B131) on the 25G342 donor, the
+OCLP hardware overlay from `tools/oclp-hardware/profiles/mbp91.json`, the cache rebuilt on the Mac during
+installation. Installation is the same as [install.md](install.md); the Mac has to be told it is a 9,1, which the
+target's OpenCore config does (`OCLP-Model`, `#Revision`).

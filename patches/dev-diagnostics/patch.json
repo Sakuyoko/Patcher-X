@@ -1,0 +1,15 @@
+{
+ "revision": 11,
+ "pack": "dev",
+ "stage": "post",
+ "inputs": [],
+ "status": "dev",
+ "validated": false,
+ "files": [
+  {
+   "path": "EFI/OC/config.plist",
+   "edits": "edits/config.json"
+  }
+ ],
+ "requires": {"os": "any", "donor": "any", "cpu": "any", "gpu": "any", "firmware": "any"}
+}

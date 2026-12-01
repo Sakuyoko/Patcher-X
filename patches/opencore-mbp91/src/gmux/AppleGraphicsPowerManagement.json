@@ -1,0 +1,85 @@
+{
+ "plist": "payloads/Kexts/Plists/AppleGraphicsPowerManagement/Info.plist",
+ "personality": "AGPM",
+ "version": "OCLP 3.0.0-rc.5 (upstream commit e2107e05d9ce574e9ac3fd8b223e20a2edb7ba53)",
+ "table": "Machines",
+ "key": "MacBookPro9,1",
+ "row": null,
+ "config": {
+  "GFX0": {
+   "BoostPState": [
+    1,
+    9,
+    9,
+    1
+   ],
+   "BoostTime": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "Heuristic": {
+    "ID": 4,
+    "MinP0P1": 4,
+    "MinP5": 11,
+    "MinP8": 13,
+    "MinVP0": 0,
+    "MinVP1": 4,
+    "MinVP5": 11,
+    "MinVP8": 13,
+    "NumOfPstates": 14,
+    "P0Table": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13
+    ],
+    "P1Table": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13
+    ],
+    "SingleTable": 1,
+    "VideoPstate": 9
+   },
+   "control-id": 17
+  },
+  "IGPU": {
+   "Heuristic": {
+    "EnableOverride": 0,
+    "ID": 2
+   },
+   "control-id": 16
+  }
+ },
+ "fixed": {
+  "CFBundleIdentifier": "com.apple.driver.AGPM",
+  "IOProbeScore": 1000,
+  "IOClass": "AGPMController",
+  "IONameMatch": "AGPMEnabler",
+  "IOProviderClass": "IOPlatformPluginDevice"
+ },
+ "note": "power management for both GPUs: control-id 17 with a 14-state heuristic on GFX0, control-id 16 with the on-demand heuristic on the IGPU. Machines maps a model straight to its machine dictionary, so that dictionary is the row"
+}

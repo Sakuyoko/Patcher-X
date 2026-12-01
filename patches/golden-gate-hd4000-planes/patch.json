@@ -1,0 +1,42 @@
+{
+ "revision": 8,
+ "pack": "intel-hd4000",
+ "stage": "oclp-hook",
+ "inputs": [
+  "hd4000_planes"
+ ],
+ "status": "product",
+ "validated": true,
+ "validated_revision": 7,
+ "validated_digest": "48e50b92431af2c69030632ff25ea8e50498293aee176a8aa2639c940af65d2c",
+ "files": [
+  {
+   "path": "usr/lib/libhd4000-planes.dylib",
+   "origin": {
+    "kind": "hao",
+    "row": "hd4000_planes",
+    "note": "x86_64 dylib built by build/make from build/hd4000_planes.m, ad hoc signed: plane textures of planar IOSurfaces with their own row pitch"
+   },
+   "source": "libhd4000-planes.dylib",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  },
+  {
+   "path": "System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver",
+   "edits": "edits/driver.json",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  }
+ ],
+ "requires": {"os": ["26B131"], "donor": ["25G342"], "cpu": "any", "gpu": ["intel-ivb"], "firmware": "any"}
+}

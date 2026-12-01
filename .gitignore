@@ -1,0 +1,54 @@
+# Local inputs, images and build records (see docs/inputs.md).
+store/
+store
+
+# Build outputs. A patch's build/ folder is source; its own build/ output is not.
+build/
+!/patches/*/build/
+/patches/*/build/build/
+
+# Apple software, disk images and other binaries are supplied locally, never committed.
+*.ipsw
+*.dmg
+*.img
+*.iso
+*.pkg
+*.xip
+*.aar
+*.kc
+*.efi
+*.kext/
+*.bundle
+*.cdr
+*.qcow2
+*.fd
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.dylib
+*.o
+*.metallib
+*.metalar
+*.car
+*.aot
+*.logarchive/
+*.trace/
+*.sqlite
+dyld_shared_cache_*
+# Generated on the user's machine from Apple binaries (carries Apple's private type encodings); make.py writes it
+# to its own work folder, this keeps a hand-run abi.py --out out of git too.
+tools/metal-adapter/src/layouts.inc
+tools/ssdpush/ssdpush-agent-*
+
+# Python and macOS.
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local editor and agent settings.
+.claude/
+AGENTS.md
+CLAUDE.md
+# a candidate cut writes it into its own copy of hao; never in the repository (a final cut trusts release-keys.pub only)
+tools/hao/data/candidate-keys.pub

@@ -1,0 +1,4 @@
+# Runtime 497f126 for the verified 31DA2287 rebuilt cache.
+# hash: without root/usr/lib/hao/aot
+# check: payload os_build=26B131 layout_version=1 manifest_sha256=8167e209fa6b229c6f4a0cfd5f30d1cfcf04a93fbb62909b418026604356fd87
+425d3c0ed4e99ffabd0d29dea98b5ce61256a52b6c6cc444e3a23eaa0547aa54 store/artifacts/hao-runtime-26B131-20261120-497f126-fold-witness-31da2287/payload

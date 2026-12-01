@@ -1,0 +1,28 @@
+{
+ "revision": 6,
+ "pack": "os-extras",
+ "stage": "post",
+ "inputs": [
+  "appstore_slice_guard"
+ ],
+ "status": "diagnostic",
+ "validated": false,
+ "files": [
+  {
+   "path": "usr/local/libexec/hao-slice-guard",
+   "origin": {
+    "kind": "hao",
+    "row": "appstore_slice_guard",
+    "note": "Data volume; x86_64 tool built by build/make from build/slice_guard.c, ad hoc signed; root:wheel 0755"
+   }
+  },
+  {
+   "path": "Library/LaunchDaemons/org.hao.slice-guard.plist",
+   "origin": {
+    "kind": "hao",
+    "note": "Data volume; src/org.hao.slice-guard.plist: runs the guard when /Applications changes and every 10 minutes, background priority; root:wheel 0644"
+   }
+  }
+ ],
+ "requires": {"os": "any", "donor": "any", "cpu": "any", "gpu": "any", "firmware": "any"}
+}

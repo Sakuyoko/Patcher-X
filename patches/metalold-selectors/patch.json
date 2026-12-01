@@ -1,0 +1,40 @@
+{
+ "revision": 10,
+ "pack": "intel-hd4000",
+ "stage": "oclp-hook",
+ "inputs": [
+  "metalold_selectors"
+ ],
+ "status": "product",
+ "validated": true,
+ "files": [
+  {
+   "path": "System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver",
+   "edits": "edits/driver.json",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  },
+  {
+   "path": "usr/lib/libmetalold-selectors.dylib",
+   "origin": {
+    "kind": "hao",
+    "row": "metalold_selectors",
+    "note": "new file: Metal selector shim built by build/make, ad hoc signed"
+   },
+   "source": "libmetalold-selectors.dylib",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  }
+ ],
+ "requires": {"os": ["26A428", "26B131"], "donor": ["25G332", "25G342"], "cpu": "any", "gpu": ["intel-ivb"], "firmware": "any"}
+}

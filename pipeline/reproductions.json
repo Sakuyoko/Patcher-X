@@ -1,0 +1,148 @@
+{
+ "format": 1,
+ "note": "Rows rebuilt on the host from a clean commit and compared with the stored file (2026-11-12). release-cut accepts an entry whose artifact the row still names. 'identical': byte-identical; 'except': only the named stamp differs.",
+ "rows": {
+  "io80211_compat": {
+   "artifact": "io80211-compat-26B131-20261111-c0558983229b",
+   "repo": "hao-patcher",
+   "commit": "e20a3c31",
+   "result": "identical"
+  },
+  "corespotlight_compat_shim": {
+   "artifact": "corespotlight-compat-26A428-20261106-7f7f5fcc7a73",
+   "repo": "hao-patcher",
+   "commit": "177dc8a1",
+   "result": "identical"
+  },
+  "metal_quad_runtime_golden_gate": {
+   "artifact": "metal-ballot-runtime-26A428-20261106-e22a06e77430",
+   "repo": "hao-patcher",
+   "commit": "177dc8a1",
+   "result": "identical"
+  },
+  "tahoe_extensions_donors": {
+   "artifact": "minimal-extensions-25G342-26B131",
+   "repo": "hao-patcher",
+   "commit": "b417500",
+   "result": "identical"
+  },
+  "tahoe_driverkit_donors": {
+   "artifact": "minimal-driverkit-25G342-26B131",
+   "repo": "hao-patcher",
+   "commit": "b417500",
+   "result": "identical"
+  },
+  "tahoe_recovery_donors": {
+   "artifact": "minimal-recovery-25G342-26B131",
+   "repo": "hao-patcher",
+   "commit": "b417500",
+   "result": "identical"
+  },
+  "tahoe_boot_donors": {
+   "artifact": "minimal-boot-25G342-26B131",
+   "repo": "hao-patcher",
+   "commit": "b417500",
+   "result": "except",
+   "except": "manifest.json records the mtime_ns of two BuildManifest.plists the make writes; the payload is identical"
+  },
+  "codeid_carrier": {
+   "artifact": "codeid-carrier-20261111-002baf5f2e03",
+   "repo": "hao-patcher",
+   "commit": "0ff4a9ae",
+   "also": {
+    "hao-runtime": "33a0a040"
+   },
+   "result": "identical"
+  },
+  "libhelloblur": {
+   "artifact": "libhelloblur-9c273f39",
+   "repo": "hao-patcher",
+   "commit": "f479d6c7",
+   "result": "identical",
+   "command": "patches/golden-gate-hello/build/make.sh OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "wifip2p_compat": {
+   "artifact": "wifip2p-compat-26B131-20261113-20822cf11958",
+   "repo": "hao-patcher",
+   "commit": "9e30dace",
+   "result": "identical"
+  },
+  "metal_argbuf": {
+   "artifact": "metal-argbuf-26B131-20261120-f60029d7",
+   "repo": "hao-patcher",
+   "commit": "29c79006",
+   "result": "identical",
+   "command": "tools/asset-build/asset-build metal_argbuf OUT (tools/metal-argbuf/make OUT --icbe ICBE_REAL; iCBE-real.dylib is made on the Mac)",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "appstore_slice_guard": {
+   "artifact": "appstore-slices-20261114-5b3f353e7405",
+   "repo": "hao-patcher",
+   "commit": "1ee6d4a8",
+   "result": "identical"
+  },
+  "hd4000_planes": {
+   "artifact": "hd4000-planes-20261114-3030c66cd852",
+   "repo": "hao-patcher",
+   "commit": "789a8c7d",
+   "result": "identical",
+   "command": "patches/golden-gate-hd4000-planes/build/make OUT_PARENT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "tahoe_native_donors": {
+   "artifact": "minimal-native-25G342-26B131-corewifi-awdl-r4",
+   "repo": "hao-patcher",
+   "commit": "b6a91076",
+   "result": "identical",
+   "note": "tools/tahoe-donors make native with the row's recipe and inputs; cache-dylib r3, as the artifact recorded"
+  },
+  "metalold_selectors": {
+   "artifact": "metalold-selectors-20261105-03d169d7ddae",
+   "repo": "hao-patcher",
+   "commit": "789a8c7d",
+   "result": "identical",
+   "command": "patches/metalold-selectors/build/make OUT_PARENT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "live_text_framework": {
+   "artifact": "live-text-26B131-20261116-f479d6c7",
+   "repo": "hao-patcher",
+   "commit": "f479d6c7",
+   "result": "identical",
+   "command": "tools/live-text/live-text build --inputs LIVE_TEXT_INPUTS --startup-library LIBHELLOBLUR --output OUT (framework/)",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I",
+   "note": "built twice in two folders: every published file identical"
+  },
+  "metal_compiler_compat": {
+   "artifact": "live-text-26B131-20261116-f479d6c7",
+   "repo": "hao-patcher",
+   "commit": "f479d6c7",
+   "result": "identical",
+   "command": "same build as live_text_framework (compiler-service/)",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "metal_framebuffer": {
+   "artifact": "metal-framebuffer-26B131-20261117-be8c1574",
+   "repo": "hao-patcher",
+   "commit": "fe579412",
+   "result": "identical",
+   "command": "patches/golden-gate-metal-framebuffer/build/metal-framebuffer build OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "wallpaper_export_golden_gate": {
+   "artifact": "wallpaper-export-26B131-20261118-f6d4cd4409b6",
+   "repo": "hao-patcher",
+   "commit": "e876cc8c",
+   "result": "harvested",
+   "note": "not a rebuild: copied from a first login (build.json); commit is the recipe that added the export"
+  },
+  "mobile_assets": {
+   "artifact": "mobile-assets-26B131-9940eab52729",
+   "repo": "hao-patcher",
+   "commit": "9327e059",
+   "result": "harvested",
+   "note": "not a rebuild: cut from a first-login harvest by cache/mobile-assets/make at this commit (INFO)"
+  }
+ }
+}

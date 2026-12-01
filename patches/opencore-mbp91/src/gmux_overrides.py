@@ -1,0 +1,180 @@
+"""Install this Mac's GMUX overrides into the image's OpenCore ESP, as codeless kexts of our own.
+
+  gmux_overrides.py plan --esp ESP [--target TARGET.json | --target-data FILE]
+        one line per override: name, the class it attaches to, and "install" or why it is left out
+  gmux_overrides.py install --esp ESP [--target TARGET.json | --target-data FILE]
+        write the overrides into ESP/EFI/OC/Kexts and add them to ESP/EFI/OC/config.plist's Kernel.Add
+
+A 2011-2012 dual-GPU MacBook Pro switches its panel between the Intel iGPU and the NVIDIA dGPU through Apple's GMUX.
+macOS drives the switch from three codeless kexts: AppleMuxControl (the mux), AppleGraphicsDevicePolicy (which frame
+buffer a display is activated on) and AppleGraphicsPowerManagement (the GPUs' power states). Each decides what to do
+for a machine from a table keyed by the machine's model, and this model's rows went away with macOS's support for it.
+The released drivers still contain the code paths, so an override kext that carries this model's rows and matches the
+same providers hands the drivers their tables back without touching Apple's files. OCLP does the same on the Macs
+whose models it keeps out of its AGDPSupport/NoAGPMSupport lists; this model is in neither, so its rows are not
+installed by OCLP's own OpenCore build and this recipe adds them.
+
+The rows are OCLP's (payloads/Kexts/Plists in OpenCore Legacy Patcher 3.0.0-rc.5, BSD 4-Clause, NOTICE.md), copied
+unchanged into src/gmux/*.json with the keys the drivers match on. This installer rebuilds each plist from that data,
+leaves out an override whose drivers the ESP does not carry (a Mac without the NVIDIA driver gets the mux and power
+tables only), and adds no Kernel.Add entry that is already there, so it can run twice. The target's platform_data
+names the model the rows are keyed by ("gmux" -> "model"); a target without it installs nothing, and not a row is
+guessed.
+
+What this does NOT establish: that Darwin 27's WindowServer changes GPU through the GMUX at all, that a switch
+survives sleep and wake, or what Thunderbolt displays do. Those are per-boot observations of a real MacBookPro9,1 and
+docs/PROGRESS-mbp91.md keeps them open.
+"""
+import argparse
+import json
+import os
+import plistlib
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / 'gmux'
+BUNDLE_PREFIX = 'com.hao.gmux'
+
+# One override: the JSON file holding its rows, the class Apple's driver is, the driver whose absence makes the
+# override pointless, and the tables this override's own config entries go into ("fixed" is rebuilt in full).
+OVERRIDES = (
+    dict(name='AMC-Override', data='AppleMuxControl.json'),
+    dict(name='AGDP-Override', data='AppleGraphicsDevicePolicy.json',
+         needs=('com.apple.nvidia.driver.NVDAResman',)),
+    dict(name='AGPM-Override', data='AppleGraphicsPowerManagement.json'),
+)
+
+
+class Override:
+    """One override: our kext identifier, and the personality rebuilt from src/gmux/<data>."""
+
+    def __init__(self, spec, rows):
+        self.name = spec['name']
+        self.rows = rows
+        self.bundle_id = BUNDLE_PREFIX + '.' + self.name
+        self.needs = tuple(spec.get('needs', ()))
+
+    def personality(self):
+        rows = self.rows
+        out = dict(rows['fixed'])
+        out['IOMatchCategory'] = self.bundle_id            # our kext, not Apple's identically named one
+        out[rows['table']] = {rows['key']: rows['row'] if rows['row'] is not None else rows['config'] or 'none'}
+        if isinstance(rows['config'], dict):
+            out.update(rows['config'])                     # the fields the table's row names (AppleMuxControl's Config4)
+        return out
+
+    def info_plist(self):
+        return {
+            'CFBundleDevelopmentRegion': 'English',
+            'CFBundleIdentifier': self.bundle_id,
+            'CFBundleInfoDictionaryVersion': '6.0',
+            'CFBundleName': self.rows['personality'],
+            'CFBundlePackageType': 'KEXT',
+            'CFBundleShortVersionString': '1.0.0',
+            'CFBundleSignature': '????',
+            'CFBundleVersion': '1.0.0',
+            'IOKitPersonalities': {self.rows['personality']: self.personality()},
+            # the personality matches an IOResources provider, which exists for every boot on every Mac
+            'OSBundleRequired': 'Root',
+        }
+
+    def bundle_path(self):
+        return self.name + '.kext'
+
+
+def overrides(data):
+    """The overrides to install for DATA (the target's platform_data): [] when it names no "gmux" model."""
+    spec = (data or {}).get('gmux')
+    if not spec:
+        return []
+    model = spec.get('model')
+    if not model:
+        raise ValueError('platform_data gmux: no "model" (the Mac the rows are keyed by)')
+    out = []
+    for entry in OVERRIDES:
+        rows = json.loads((DATA / entry['data']).read_text())
+        if rows['key'] != model:
+            raise ValueError('%s: its rows are for %s, the target names %s' % (entry['data'], rows['key'], model))
+        out.append(Override(entry, rows))
+    return out
+
+
+def provided(esp):
+    """The bundle identifiers the ESP's own kexts provide (its EFI/OC/Kexts); empty when there are none."""
+    ids = set()
+    for plist in sorted((Path(esp) / 'EFI/OC/Kexts').glob('*.kext/Contents/Info.plist')):
+        try:
+            ids.add(plistlib.loads(plist.read_bytes()).get('CFBundleIdentifier', ''))
+        except Exception:                                  # a kext that will not parse is not a driver to rely on
+            continue
+    return ids
+
+
+def plan(esp, data):
+    """[(override, why it is left out or None)] for DATA on ESP."""
+    have = provided(esp)
+    out = []
+    for override in overrides(data):
+        missing = [n for n in override.needs if n not in have] if have else list(override.needs)
+        out.append((override, 'its driver %s is not in this ESP\'s kexts' % ', '.join(missing) if missing else None))
+    return out
+
+
+def kernel_entry(override):
+    return {'Arch': 'Any', 'BundlePath': override.bundle_path(),
+            'Comment': 'hao: this Mac\'s GMUX rows (%s)' % override.rows['personality'],
+            'Enabled': True, 'ExecutablePath': '', 'MaxKernel': '', 'MinKernel': '',
+            'PlistPath': 'Contents/Info.plist'}
+
+
+def install(esp, data, out=sys.stdout):
+    """Write every planned override under ESP and add it to the config; return the bundle paths written."""
+    esp = Path(esp)
+    config_path = esp / 'EFI/OC/config.plist'
+    config = plistlib.loads(config_path.read_bytes())
+    add = config.setdefault('Kernel', {}).setdefault('Add', [])
+    written = []
+    for override, skip in plan(esp, data):
+        if skip:
+            print('%-14s left out: %s' % (override.name, skip), file=out)
+            continue
+        folder = esp / 'EFI/OC/Kexts' / override.bundle_path() / 'Contents'
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / 'Info.plist').write_bytes(plistlib.dumps(override.info_plist(), sort_keys=True))
+        written.append(override.bundle_path())
+        if not any(k.get('BundlePath') == override.bundle_path() for k in add):
+            add.append(kernel_entry(override))
+            print('%-14s installs %s; Kernel.Add' % (override.name, override.rows['personality']), file=out)
+        else:
+            print('%-14s installs %s; Kernel.Add already had it' % (override.name, override.rows['personality']),
+                  file=out)
+    if not written:
+        print('gmux: nothing installed (the target names no GMUX model, or no override applies)', file=out)
+        return []
+    config_path.write_bytes(plistlib.dumps(config))
+    return written
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('command', choices=('plan', 'install'))
+    parser.add_argument('--esp', type=Path, required=True)
+    parser.add_argument('--target', type=Path, help="a target JSON file: its platform_data is read")
+    parser.add_argument('--target-data', type=Path, help='the platform_data alone (default: HAO_TARGET_DATA)')
+    args = parser.parse_args(argv)
+    if args.target:
+        data = json.loads(args.target.read_text()).get('platform_data', {})
+    else:
+        path = args.target_data or (Path(os.environ['HAO_TARGET_DATA']) if os.environ.get('HAO_TARGET_DATA') else None)
+        data = json.loads(path.read_text()) if path and path.is_file() else {}
+    if args.command == 'plan':
+        for override, skip in plan(args.esp, data):
+            print('%-14s %-28s %s' % (override.name, override.rows['personality'], skip or 'install'))
+        return 0
+    install(args.esp, data)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

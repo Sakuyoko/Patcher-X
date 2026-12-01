@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "description": "MacBookPro9,1 model files: its OpenCore EFI, the 15-inch's GMUX overrides and its Kepler-side host fixes.",
+ "detect": {
+  "board_ids": [
+   "Mac-4B7AC7E43945597E"
+  ]
+ },
+ "oclp_patchsets": [],
+ "phase": "installer",
+ "proven_on": [],
+ "layer": "platform",
+ "kind": "model",
+ "platform": "apple-intel"
+}

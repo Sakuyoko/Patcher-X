@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "description": "Everything any Intel Mac needs: the Darwin 27 kernel and its repairs, the hao runtime, the userspace cryptex, Spotlight compatibility, native identities, OpenCore.",
+ "detect": {
+  "any_intel": true
+ },
+ "oclp_patchsets": [],
+ "phase": "installer",
+ "proven_on": [
+  "MacBookPro9,2"
+ ],
+ "layer": "os"
+}

@@ -1,0 +1,37 @@
+{
+ "revision": 3,
+ "pack": "os-extras",
+ "stage": "oclp-hook",
+ "status": "product",
+ "validated": false,
+ "inputs": [
+  "ids_service"
+ ],
+ "files": [
+  {
+   "path": "usr/lib/hao/libhao-imessage-wifi-test.dylib",
+   "origin": {
+    "kind": "hao",
+    "row": "ids_service"
+   },
+   "source": "libhao-imessage-wifi-test.dylib",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel"
+   }
+  },
+  {
+   "path": "System/Library/PrivateFrameworks/IDS.framework/identityservicesd.app/Contents/MacOS/identityservicesd",
+   "origin": {
+    "kind": "hao",
+    "row": "ids_service"
+   },
+   "source": "identityservicesd",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel"
+   }
+  }
+ ],
+ "requires": {"os": ["26B131"], "donor": ["25G342"], "cpu": "any", "gpu": "any", "firmware": "any"}
+}

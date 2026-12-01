@@ -1,0 +1,30 @@
+{
+ "revision": 3,
+ "pack": "base",
+ "stage": "post",
+ "inputs": [],
+ "status": "product",
+ "validated": true,
+ "files": [
+  {
+   "path": "Library/Preferences/com.apple.SoftwareUpdate.plist",
+   "origin": {
+    "kind": "hao",
+    "note": "Data volume; apply.sh sets SplatEnabled and AutomaticallyInstallMacOSUpdates false and removes AutoInstallProductKeys and FirstInstallTonightDateDictionary, keeping every other key; root:wheel 0644"
+   },
+   "content": "seed",
+   "reason": "softwareupdated adds its scan dates and offers to this file after install, and the user may turn Background Security Improvements or automatic updates back on in System Settings"
+  }
+ ],
+ "requires": {
+  "os": [
+   "26B131"
+  ],
+  "donor": "any",
+  "cpu": "any",
+  "gpu": "any",
+  "firmware": "any"
+ },
+ "validated_revision": 2,
+ "validated_digest": "60d91879e7b3c5e7b7e5255ae08ddbb85169df99d43d2beb1f522e9ffedc5c05"
+}

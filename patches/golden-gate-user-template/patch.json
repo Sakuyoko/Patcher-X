@@ -1,0 +1,49 @@
+{
+ "revision": 11,
+ "pack": "base",
+ "stage": "post",
+ "inputs": [
+  "user_template_golden_gate"
+ ],
+ "status": "product",
+ "validated": false,
+ "optional": "caches",
+ "files": [
+  {
+   "path": "Library/User Template/Non_localized/Library/Containers",
+   "tree": true,
+   "origin": {
+    "kind": "hao",
+    "row": "user_template_golden_gate",
+    "note": "app and widget containers of a first-login harvest, cleaned by cache/seeds/template (metadata plists, xattrs, chrono placeholders), without Mail's containers (apply.sh, #47); Data volume; extracted with ditto from user-template.cpio, chown root:wheel; macOS copies it into each new home at account creation"
+   },
+   "install": {
+    "owner": "root:wheel"
+   }
+  },
+  {
+   "path": "Library/User Template/Non_localized/Library/Group Containers",
+   "tree": true,
+   "origin": {
+    "kind": "hao",
+    "row": "user_template_golden_gate",
+    "note": "group.com.apple.chronod (descriptor cache) and group.com.apple.reminders (local stores); Data volume; extracted with ditto from user-template.cpio, chown root:wheel; macOS copies it into each new home at account creation"
+   },
+   "install": {
+    "owner": "root:wheel"
+   }
+  },
+  {
+   "path": "Library/User Template/Non_localized/Library/Preferences/com.apple.chronod.plist",
+   "origin": {
+    "kind": "hao",
+    "row": "user_template_golden_gate",
+    "note": "chronod's preferences without per-boot keys; Data volume; extracted with ditto from user-template.cpio, chown root:wheel; macOS copies it into each new home at account creation"
+   },
+   "install": {
+    "owner": "root:wheel"
+   }
+  }
+ ],
+ "requires": {"os": ["26B131"], "donor": ["25G342"], "cpu": "any", "gpu": "any", "firmware": "any"}
+}

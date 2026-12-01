@@ -1,0 +1,238 @@
+# Commands
+
+For anyone installing or running hao: what each `hao` command does, where it runs, and its options.
+
+`hao` is the one command you type, on every Mac involved: the Mac that makes the USB installer, the USB installer's
+Recovery, and the Mac running macOS 27 with hao. `hao` on its own lists the commands for where it runs, with the hao
+and macOS versions; `hao help --all` adds the developer commands; `hao COMMAND --help` gives a command's options.
+
+| Command | Runs on | What it does |
+|---|---|---|
+| [`create-installer`](#hao-create-installer) | any Mac on its own macOS | makes the USB installer (asks for your password to erase the drive) |
+| [`verify-release`](#hao-verify-release) | anywhere | checks a release is the one the project published |
+| [`install`](#hao-install) | the USB installer's Recovery | installs macOS 27 on this Mac |
+| [`doctor`](#hao-doctor) | any Mac on its own macOS | checks this Mac is ready to make the USB installer |
+| [`status`](#hao-status) | anywhere | one screen about hao on this Mac |
+| [`report`](#hao-report) | anywhere | one file with what a developer needs, for a GitHub issue |
+| [`verify`](#hao-verify) | a Mac with hao | checks every installed pack file against its manifest |
+| [`explain`](#hao-explain) | a Mac with hao, or the Mac that made the installer | where a file comes from and every edit to it |
+| [`run`](#hao-run) | a Mac with hao | runs an ARM program with the runtime's diagnostics |
+| [`cache build`](#hao-cache-build) | a Mac with hao | builds and verifies the release shared cache; does not activate it |
+| [`aot`](#hao-aot) | a Mac with hao | the runtime's ahead-of-time caches |
+
+A command started where it doesn't belong stops and says where it runs (exit code 5).
+
+## hao create-installer
+
+```sh
+sh hao [create-installer] [/dev/diskN] [--model MODEL | --profile FILE] [--unproven] [--dry-run]
+```
+
+`hao` is the file the [install command](install.md) downloads. Run it as yourself, not with `sudo`: it brings its own
+Python and build tools, checks the release's files against `SHA256SUMS` and `release.json` before it runs any of them,
+and asks for your password only to erase the USB drive. With no command it runs `create-installer`; `sh hao COMMAND`
+runs any other command below with the same tools. Running the `hao` inside its work folder directly is not supported:
+it lacks those tools and stops.
+
+A signed release carries `release.json.sig` and `SHA256SUMS.sig`, checked against the release key
+`SHA256:HPvLz28RozOa/bJ+7bJ0ha4s27LBEjQ/B3TxSqQCdek`. v0.0.1-beta.1, the first preview, is not signed: `hao` says so,
+and the checksums are the only check.
+
+Asks which Mac the installer is for (a proven model, or a profile file from `hao detect`) and which USB drive to use,
+and needs its name typed before erasing it. Then it downloads what the release pins (each file checked against its
+sha256), prepares the packs and the kit, and writes the USB drive: OpenCore and the Recovery on `HAOBOOT`, hao and the
+kit on `HAO`. It ends with what to do on the Intel Mac.
+
+| Option | |
+|---|---|
+| `/dev/diskN` | the USB drive (asked when left out) |
+| `--model MODEL` | the Mac to build for, for example `MacBookPro9,2` |
+| `--profile FILE` | a profile from `hao detect`, for a Mac that is not a proven model |
+| `--unproven` | go on with a Mac hao has not proven (without it, exit 5); kept in the install record |
+| `--dry-run` | ask the questions and show the plan; write nothing |
+| `--confirm DISK` | the typed confirmation, given ahead (scripts) |
+| `--release FILE` | the release.json to download from (default: the one beside hao) |
+| `--cache DIR` | where downloads are kept |
+| `--minimum-bytes N` | the smallest USB drive accepted |
+| `--keep-kit` | keep the staged kit on this Mac (default: removed once the USB installer is written and checked) |
+
+## hao verify-release
+
+```sh
+sh hao verify-release [vX.Y.Z | FOLDER]
+```
+
+Checks that the release files are the ones the project published: the signatures on `SHA256SUMS` and `release.json`
+against the keys hao carries (for the unsigned v0.0.1-beta.1, `release.json` against the published `SHA256SUMS`),
+every file present against its sha256 (with the downloads in `~/Library/Caches/hao`), and that the public tag is the
+commit `release.json` names. With `vX.Y.Z` it downloads that release's checksum lists first; with a folder it checks
+the files there, or a USB installer (`/Volumes/HAO`). On the USB installer, plain `hao verify-release` checks that
+drive. One line per check: PASS, FAIL, or SKIP with the reason (SKIP means not checked). Any FAIL exits 4: don't go on.
+
+| Option | |
+|---|---|
+| `--offline` | no network: the tag is not looked up (`vX.Y.Z` needs the network) |
+| `--cache DIR` | the downloads to check as well |
+
+## hao doctor
+
+```sh
+hao doctor [--for create-installer | ci | release] [--offline]
+```
+
+Read only. Checks the Python running hao (the release's own, through `sh hao`), the release's pinned Metal tools,
+the macOS version, the free disk against the release's peak, that each download URL answers, and that each
+download has a mirror. A failing check names its fix; any failure exits 5. `--for release` also requires the exact Xcode
+version and a mirror for every download.
+
+| Option | |
+|---|---|
+| `--for create-installer \| ci \| release` | the checks for that use (default `create-installer`) |
+| `--offline` | skip the network checks |
+| `--release FILE` | the release.json to check against (default: the one beside hao) |
+| `--cache DIR` | where downloads go (default `~/Library/Caches/hao`) |
+
+## hao install
+
+```sh
+/Volumes/HAO/install [/dev/diskN] [--dry-run] [--resume FOLDER] [--no-restart]
+```
+
+Run in Terminal in the USB installer's Recovery. Checks this Mac against the release, asks which disk, and needs
+`ERASE` typed. Then it installs in seven steps: lay out the disk, copy macOS 27, add Intel support, link the kernel,
+apply the packs, seal, and make it bootable. It ends with a summary: the time it took, the files and edits the packs
+brought, the kernel repairs, and the log.
+
+| Option | |
+|---|---|
+| `/dev/diskN` | the internal disk (asked when left out) |
+| `--dry-run` | check the Mac and the disk and show the steps; write nothing |
+| `--resume FOLDER` | continue a failed install at the step it stopped in (`/Volumes/HAO/hao-install-DATE`), when that step can run again |
+| `--no-restart` | stay in the Recovery when the install is done (default: restart after a 10 s countdown) |
+| `--model MODEL`, `--profile FILE`, `--unproven` | as for `create-installer` |
+| `--confirm WORD` | the typed confirmation, given ahead (scripts) |
+
+## hao status
+
+```sh
+hao status [--log json]
+```
+
+Read only. hao's release, where it runs, macOS and its build, the Mac, SIP and the boot arguments, the install record
+and live patches, the ahead-of-time caches, and the last command that stopped.
+
+## hao report
+
+```sh
+hao report [--output FILE]
+```
+
+Writes one text file for a GitHub issue: hao's version, this Mac, its `hao detect` profile, the last command's log and
+the install record. Serial numbers, hardware UUIDs, computer, user and Wi-Fi names, e-mail and hardware addresses are
+removed before it is written. From the USB installer use `/Volumes/HAO/report`, which writes into the drive's
+`reports` folder.
+
+## hao verify
+
+```sh
+hao verify [ROOT] [--manifests FILE|DIR]...
+```
+
+Checks every installed pack file against its manifest and lists the ones that differ (exit code 4 when any does).
+
+## hao explain
+
+```sh
+hao explain [PATH | NAME | RECIPE]
+```
+
+Where a file comes from (Apple, OCLP, a Tahoe donor or hao) and every edit made to it, with its bytes and its reason.
+
+## hao run
+
+```sh
+hao run [-v | -vv] [--interp] [--stats] [--allow-unsigned] PROGRAM [ARGS]
+```
+
+ARM-only programs run when you start them as usual; `hao run` is for the runtime's diagnostics: `-v` and `-vv` print
+what it does, `--stats` prints counts at exit, `--interp` uses the interpreter only, `--allow-unsigned` runs an
+unsigned program. The program's output and exit code are its own. Under `sudo`, `-v` is ignored.
+
+## hao aot
+
+```sh
+sudo hao aot                 # build the caches of the programs the release ships; valid ones are skipped
+hao aot --status             # valid, missing and stale caches, and the start-up job
+sudo hao aot --background    # the same build, detached, at background priority
+sudo hao aot --clear         # remove the caches; the start-up job builds them again
+```
+
+The runtime's ahead-of-time caches make ARM programs start faster. They are in `/private/var/db/hao`, which every user,
+root and the system's services read, so building and removing them needs your password. A start-up job (`hao.aot`)
+builds them once after the first start-up and again after each runtime update; `hao status` shows how far it is.
+
+## Installer cache rebuild
+
+The `beta-v0.0.1` candidate profile builds the cache on the target during `hao install`, before first boot.
+It needs 55 GB free for the build and 40 GB free afterward for cryptex installation. Intermediates are removed before
+that second check. Allow roughly 25–60 additional minutes on Ivy Bridge; this is an estimate from host runs.
+
+A failed `cache-build` stage can use the installer's `--resume` option. A saved family is checked again before reuse.
+Once `cache-install` starts, an interrupted install requires a fresh install. A mismatch stops; it never selects the
+stock cache silently. The existing alpha profile remains the stock-cache option. This candidate still needs boot and
+hardware validation before release.
+
+## hao cache build
+
+For an installed Intel Mac, build and verify the shared cache pinned by its release:
+
+```sh
+sudo hao cache build --release /path/to/release.json --dry-run
+sudo hao cache build --release /path/to/release.json
+```
+
+The release supplies the offline builder and compressed Swift catalog (about 27 MB combined).
+The command reads Apple binaries from this Mac, requires the exact release build and 55 GB free,
+keeps the Mac awake, and checks the resulting UUID and every cache file's SHA256. Xcode is not needed.
+`--work DIR` chooses a root-owned workspace; each attempt gets a separate folder and a `build.log`.
+A failed attempt can be restarted with the same command. A successful attempt prints the verified
+family's path and saves `result.json` in its workspace. Duration on an MBP9,2 has not yet been measured.
+
+This command currently **builds only**. It does not activate the cache or change the running system.
+Automatic cache/runtime activation and revert still require a verified cryptex transition.
+Do not copy the output over the running cache by hand.
+
+## Output
+
+Every command takes the same detail levels:
+
+| Flag | Shows |
+|---|---|
+| `--quiet` | progress and the questions only |
+| (none) | each step and its check |
+| `-v` | one line per file or recipe |
+| `--show-edits` | every edit, with its origin, bytes and reason, and the hardware detection |
+| `--log json` | one JSON event per line and nothing else |
+
+On a terminal hao draws with [Rich](https://github.com/Textualize/rich): the step being worked on stays at the bottom
+with the overall progress, and the run ends with a summary. In a pipe or a log, or with `NO_COLOR` set or
+`TERM=dumb`, it prints the same steps as plain lines. Everything the tools hao runs print goes to the command's log
+(`~/Library/Logs/hao`, `/Library/Logs/hao` as root, or `logs` on the USB installer), which a failure names.
+
+| Variable | |
+|---|---|
+| `NO_COLOR` | no colour and no redrawn lines |
+| `HAO_THEME=dark\|light` | the colours for the terminal's background (otherwise hao asks the terminal) |
+| `HAO_ASCII=1` | ASCII spinners and bars |
+| `HAO_RECORD=FILE.svg` | save the finished screen as SVG (or HTML for `.html`) |
+
+## Exit codes
+
+| Code | |
+|---|---|
+| 0 | done |
+| 1 | stopped safely (the report says what was left untouched) |
+| 2 | the command line is wrong |
+| 3 | not enough space, or the wrong drive |
+| 4 | a file did not match its sha256 |
+| 5 | refused: the wrong Mac or place, or it needs your password |

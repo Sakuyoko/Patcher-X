@@ -1,0 +1,69 @@
+{
+ "revision": 7,
+ "pack": "os-extras",
+ "stage": "oclp-hook",
+ "status": "product",
+ "validated": false,
+ "inputs": [
+  "store_service",
+  "edit_engine"
+ ],
+ "files": [
+  {
+   "path": "usr/lib/hao/hao-appstore-policy.dylib",
+   "origin": {
+    "kind": "hao",
+    "row": "store_service"
+   },
+   "source": "libhao-appstore-policy.dylib",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel"
+   }
+  },
+  {
+   "path": "System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstored",
+   "edits": "edits/appstored.json",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  },
+  {
+   "path": "System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstoreagent",
+   "edits": "edits/appstoreagent.json",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  },
+  {
+   "path": "System/Applications/App Store.app/Contents/MacOS/App Store",
+   "edits": "edits/app-store-ui.json",
+   "install": {
+    "mode": "0755",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  }
+ ],
+ "requires": {
+  "os": [
+   "26B131"
+  ],
+  "donor": [
+   "25G342"
+  ],
+  "cpu": "any",
+  "gpu": "any",
+  "firmware": "any"
+ }
+}

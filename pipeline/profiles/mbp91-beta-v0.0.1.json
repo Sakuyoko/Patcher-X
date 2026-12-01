@@ -1,0 +1,7 @@
+{
+ "comment": "mbp91-beta-v0.0.1: the MacBookPro9,1 release candidate: beta-v0.0.1's recipes, the same OS layer, seed and cache posts, with this model's pack in place of the 9,2's. Its cache is rebuilt on the target during installation, as beta-v0.0.1's is; release gates still apply.",
+ "target": "mbp91",
+ "recipes": ["golden-gate-model-gates-mbp91", "opencore-mbp91"],
+ "variants": ["cache-fold", "cache-catalog", "cache-install"],
+ "release": true
+}
