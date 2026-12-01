@@ -158,6 +158,17 @@ class Wireless(unittest.TestCase):
                      'AirportBrcmFixup.kext/Contents/PlugIns/AirPortBrcmNIC_Injector.kext'):
             self.assertIn('kext:' + kext, dict(reasons, **model), kext)
 
+    def test_the_card_sits_where_the_build_assumes_it_does(self):
+        # OCLP's build assumes an Intel laptop's card on RP02, PciRoot(0x0)/Pci(0x1c,0x1)/Pci(0x0,0x0). This model's
+        # own PCI inventory has ARPT there, so that assumption is not one this Mac has to be trusted with: it holds.
+        pci = {e['name']: e for e in load(TARGET)['oclp_hardware_profile']['pci']}
+        wireless = load(TARGET)['platform_data']['wireless']
+        card = pci[wireless['acpi_name']]
+        self.assertEqual((card['vendor_id'], card['device_id']), tuple(wireless['pci'].split(':')))
+        self.assertEqual(card['pci_path'], wireless['pci_path'])
+        self.assertIn('/RP02@', card['acpi_path'])
+        self.assertEqual(card['pci_path'], 'PciRoot(0x0)/Pci(0x1c,0x1)/Pci(0x0,0x0)')
+
     def test_the_two_wifi_patch_sets_are_the_modern_ones(self):
         sets = set(load(HARDWARE)['patchset_order'])
         self.assertIn('Modern Wireless Common', sets)                # what OCLP selects for AirPortBrcm4360 on Tahoe

@@ -16,8 +16,8 @@ installed by OCLP's own OpenCore build and this recipe adds them.
 
 The rows are OCLP's (payloads/Kexts/Plists in OpenCore Legacy Patcher 3.0.0-rc.5, BSD 4-Clause, NOTICE.md), copied
 unchanged into src/gmux/*.json with the keys the drivers match on. This installer rebuilds each plist from that data,
-leaves out an override whose drivers the ESP does not carry (a Mac without the NVIDIA driver gets the mux and power
-tables only), and adds no Kernel.Add entry that is already there, so it can run twice. The target's platform_data
+leaves out an override whose driver this image does not carry (given the mounted System volume; see below), and adds
+no Kernel.Add entry that is already there, so it can run twice. The target's platform_data
 names the model the rows are keyed by ("gmux" -> "model"); a target without it installs nothing, and not a row is
 guessed.
 
@@ -26,9 +26,13 @@ matched by class, and a different category there would stop them matching at all
 (AGPMEnabler) and has no category in Apple's plist, so ours has none either. A row the table names by reference
 (AppleGraphicsDevicePolicy's "none") is written as the entry it names, exactly as OCLP's plist has it.
 
+The overrides attach to classes inside Apple's own kexts; if a Darwin 27 image no longer ships them, a codeless
+override would load and attach to nothing. Nothing in this repository lists a build's System kexts, so the install
+looks: given --system (the image's mounted System volume) it leaves out, and names, every override whose driver bundle
+is not there. docs/PROGRESS-mbp91.md keeps the rest open either way.
+
 What this does NOT establish: that Darwin 27's WindowServer changes GPU through the GMUX at all, that a switch
-survives sleep and wake, or what Thunderbolt displays do. Those are per-boot observations of a real MacBookPro9,1 and
-docs/PROGRESS-mbp91.md keeps them open.
+survives sleep and wake, or what Thunderbolt displays do. Those are per-boot observations of a real MacBookPro9,1.
 """
 import argparse
 import json
@@ -116,10 +120,50 @@ def provided(esp):
     return ids
 
 
-def plan(esp, data):
-    """[(override, why it is left out or None)] for DATA on ESP. ESP is not consulted: what the overrides need is
-    Apple's drivers, which every macOS 27 build has."""
-    return [(override, None) for override in overrides(data)]
+def drivers(system):
+    """{override name: the driver bundle that carries its personality}, and which of them SYSTEM has.
+
+    The overrides attach to classes inside Apple's own kexts (AMC and AGDP in AppleGraphicsControl.kext/Contents/PlugIns,
+    AGPM in IOPlatformPluginFamily.kext). Whether a Darwin 27 image still ships them can only be read off the image, not
+    off this repository, so the install looks and says. Returns {driver bundle: True/False}, or None without SYSTEM.
+
+    SYSTEM is the mounted System volume of the image being assembled ($SYS). Without it nothing is claimed either way:
+    the check reports None and every override is installed as before."""
+    if not system:
+        return None
+    system = Path(system)
+    found = {}
+    for override in OVERRIDES:
+        driver = override_driver(override)
+        found[driver] = (system / driver).exists()
+    return found
+
+
+def override_driver(spec):
+    """The Apple kext bundle that carries SPEC's personality, relative to the System volume. SPEC is an override or
+    one of OVERRIDES."""
+    name = spec.name if isinstance(spec, Override) else spec['name']
+    return {
+        'AMC-Override': 'System/Library/Extensions/AppleGraphicsControl.kext/Contents/PlugIns/AppleMuxControl.kext',
+        'AGDP-Override': 'System/Library/Extensions/AppleGraphicsControl.kext/Contents/PlugIns/AppleGraphicsDevicePolicy.kext',
+        'AGPM-Override': 'System/Library/Extensions/IOPlatformPluginFamily.kext/Contents/PlugIns/AppleGraphicsPowerManagement.kext',
+    }[name]
+
+
+def plan(esp, data, system=None):
+    """[(override, why it is left out or None)] for DATA on ESP.
+
+    With SYSTEM (the image's mounted System volume) an override whose driver is not in the image is left out and says
+    so: a codeless kext that matches no class would load and attach to nothing, and installing it would make the patch
+    log claim a table nobody reads. Without SYSTEM every override is planned, as before."""
+    found = drivers(system)
+    out = []
+    for override in overrides(data):
+        if found is not None and not found[override_driver(override)]:
+            out.append((override, 'no such class in this image: ' + override_driver(override)))
+        else:
+            out.append((override, None))
+    return out
 
 
 def kernel_entry(override):
@@ -129,14 +173,15 @@ def kernel_entry(override):
             'PlistPath': 'Contents/Info.plist'}
 
 
-def install(esp, data, out=sys.stdout):
-    """Write every planned override under ESP and add it to the config; return the bundle paths written."""
+def install(esp, data, out=sys.stdout, system=None):
+    """Write every planned override under ESP and add it to the config; return the bundle paths written. SYSTEM (the
+    image's System volume) lets plan() leave out the overrides whose driver this image does not carry."""
     esp = Path(esp)
     config_path = esp / 'EFI/OC/config.plist'
     config = plistlib.loads(config_path.read_bytes())
     add = config.setdefault('Kernel', {}).setdefault('Add', [])
     written = []
-    for override, skip in plan(esp, data):
+    for override, skip in plan(esp, data, system):
         if skip:
             print('%-14s left out: %s' % (override.name, skip), file=out)
             continue
@@ -163,6 +208,8 @@ def main(argv=None):
     parser.add_argument('--esp', type=Path, required=True)
     parser.add_argument('--target', type=Path, help="a target JSON file: its platform_data is read")
     parser.add_argument('--target-data', type=Path, help='the platform_data alone (default: HAO_TARGET_DATA)')
+    parser.add_argument('--system', type=Path, help="the image's mounted System volume ($SYS): the overrides whose "
+                        "driver this image does not carry are left out, and said to be")
     args = parser.parse_args(argv)
     if args.target:
         data = json.loads(args.target.read_text()).get('platform_data', {})
@@ -170,10 +217,10 @@ def main(argv=None):
         path = args.target_data or (Path(os.environ['HAO_TARGET_DATA']) if os.environ.get('HAO_TARGET_DATA') else None)
         data = json.loads(path.read_text()) if path and path.is_file() else {}
     if args.command == 'plan':
-        for override, skip in plan(args.esp, data):
+        for override, skip in plan(args.esp, data, args.system):
             print('%-14s %-28s %s' % (override.name, override.rows['personality'], skip or 'install'))
         return 0
-    install(args.esp, data)
+    install(args.esp, data, system=args.system)
     return 0
 
 

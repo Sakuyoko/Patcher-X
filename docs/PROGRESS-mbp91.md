@@ -26,16 +26,21 @@ Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107
   settings: `#Revision/Original-Model`, `#Revision/Spoofed-Model`, `OCLP-Model`, `PlatformInfo/DataHub/BoardProduct`
   and **`revblock`: `gmux,media` against `media`**. OCLP's `efi_builder/misc.py` appends `gmux` for MacBookPro6,x, 9,1
   and 10,1 only: RestrictEvents' GMUX block, for machines whose panel switches between two GPUs.
-- **Not established in this tree: that the three drivers are in a Darwin 27 image at all.** The overrides are kexts
-  that attach to `AppleMuxControl`, `AppleGraphicsDevicePolicy` and `AGPMController`; whether those classes are in the
-  kernel collections of a macOS 27 image (`AppleMuxControl.kext` and `AppleGraphicsDevicePolicy.kext` inside
-  `AppleGraphicsControl.kext/Contents/PlugIns`, AGPM in `IOPlatformPluginFamily.kext`) cannot be read off anything this
-  repository holds: `pipeline/cache-rebuild/26B131-inputs.json` is a dyld-cache inventory and lists no S/L/E kexts at
-  all, and no other list here is an extension inventory. Both answers are prepared for: if the classes are there, the
-  overrides are what the drivers read; if they are not, the overrides load and attach to nothing, and the missing piece
-  is the drivers — OCLP's `Legacy GMUX` patch set already carries `AppleMuxControl.kext` (10.12.6) for exactly this,
-  and the more complete source is the same Apple kext from the 10.13.6 donor the Kepler set draws on. The first boot's
-  `kextstat` decides which, before anything about the mux itself can be judged.
+- **The three drivers: the image is asked, not assumed.** The overrides attach to `AppleMuxControl`,
+  `AppleGraphicsDevicePolicy` and `AGPMController` in Apple's own kexts (`AppleGraphicsControl.kext/Contents/PlugIns`
+  for the first two, `IOPlatformPluginFamily.kext/Contents/PlugIns` for AGPM). Whether a Darwin 27 image still ships
+  them **is not recorded anywhere in this repository**, and one entry of it looked as if it were: the 26B131 inventory
+  (`pipeline/cache-rebuild/26B131-inputs.json`) is the rebuild's *source* inventory, and the 10 of its 2855 entries
+  under `/System/Library/Extensions/` are the kexts' loose executables (`AGDCDiagnose`, `DisplayDiagnose`,
+  `mpxdiagnose`, `iogdiagnose`, …), not the bundles — it lists no `Info.plist` and no `MacOS/` binary of any driver, so
+  it can neither show the three present nor show them gone. So `apply.sh` asks the image: with `$SYS` (the mounted
+  System volume) in hand, `gmux_overrides.py` checks each driver bundle and **leaves out, and names, every override
+  whose driver is not there** — a codeless kext that matches no class would load, attach to nothing, and make the patch
+  log claim a table nobody reads. Without `$SYS` it installs all three as before and claims nothing either way. If the
+  drivers are absent the missing piece is the drivers, which is a new recipe rather than a change to this one: OCLP's
+  `Legacy GMUX` patch set already carries `AppleMuxControl.kext` (10.12.6), and the more complete source is the same
+  Apple kext from the 10.13.6 donor the Kepler set draws on. `kextstat` on the first boot still settles what the image
+  was built with; the install no longer guesses at it.
 - **OCLP's GMUX plists carry this model's rows.** `ConfigMap["MacBookPro9,1"]` is
   `Config4` in AppleMuxControl and `none` in AppleGraphicsDevicePolicy, and `Machines["MacBookPro9,1"]` in AGPM has
   both GPUs. OCLP builds the ESP kexts for them in `efi_builder/graphics_audio.py::_spoof_handling`, whose first line
@@ -64,10 +69,11 @@ Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107
 
 Listed as NEEDS VALIDATION, in the order a first boot settles them:
 
-1. **Whether the three drivers are in the image**, `kextstat | grep -i -e MuxControl -e DevicePolicy -e AGPM` on the
-   first boot. Classes present: go to 2. Absent: the overrides are harmless but inert, and the fix is the drivers (the
-   `Legacy GMUX` port, or the 10.13.6 `AppleGraphicsControl.kext` from a donor), which is a new recipe rather than a
-   change to this one.
+1. **Whether the three drivers are in the image.** The install now answers this for the overrides it writes (an
+   override whose driver bundle is absent from `$SYS` is left out and named in the patch log), so the patch log is the
+   first place to look; `kextstat | grep -i -e MuxControl -e DevicePolicy -e AGPM` on the first boot confirms it for
+   what actually loaded. Any override left out means the fix is the drivers (the `Legacy GMUX` port, or the 10.13.6
+   `AppleGraphicsControl.kext` from a donor), a new recipe rather than a change to this one.
 2. **The three overrides load and this model's rows are the ones in use.** `ioreg -rn AppleMuxControl -l`,
    `ioreg -rn AGPM -l`, `ioreg -l | grep -A3 AppleGraphicsDevicePolicy`: `ConfigMap` with `MacBookPro9,1`, `Config4`'s
    fields under it, `Machines` with both GPUs. This is the only thing `opencore-mbp91` claims.
@@ -76,10 +82,12 @@ Listed as NEEDS VALIDATION, in the order a first boot settles them:
    the mux configuration still has to match the hardware the firmware left active.
 4. **Sleep and wake across the mux**: lid close and open, sleep with an external display attached, and the
    post-wake GPU state AGPM's 14 P-states govern.
-5. **Wi-Fi on this chassis**: the card in the 9,1 sits on `RP02` (`PciRoot(0x0)/Pci(0x1c,0x1)/Pci(0x0,0x0)`, the path
-   OCLP assumes for Intel laptops), the antenna configuration differs from the 13-inch's, and the 15-inch also has the
-   2012-era 3-stream layout. What to check on the first boot: `system_profiler SPAirPortDataType` shows `AirPort_BrcmNIC`
-   with `pci14e4,4331`, Wi-Fi joins from Setup Assistant, and a remembered network comes back after reboot. If the card
+5. **Wi-Fi on this chassis**: the card's location is *not* open — the target's PCI inventory has `ARPT`
+   (0x14e4:0x4331) at `PciRoot(0x0)/Pci(0x1c,0x1)/Pci(0x0,0x0)` under `RP02`, which is exactly the path OCLP's build
+   assumes, and a test holds the two together. What a first boot still settles is the radio: the antenna configuration
+   of the 15-inch differs from the 13-inch's, and the 3-stream 2012 layout has to work with the injected personality.
+   What to check on the first boot: `system_profiler SPAirPortDataType` shows `AirPort_BrcmNIC` with
+   `pci14e4,4331`, Wi-Fi joins from Setup Assistant, and a remembered network comes back after reboot. If the card
    is absent from the list, the injector is the first suspect (`ioreg -l | grep -i -e Injector -e BrcmNIC`).
 6. **The model gates' sites on a 9,1 cache**: the declared bytes are the 9,2's until a 26B131 x86_64 cache from this
    Mac is harvested; the planner refuses a cache whose sites are not the model's, so a wrong-site build cannot install.

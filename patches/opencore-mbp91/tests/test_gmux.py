@@ -192,6 +192,43 @@ class Install(unittest.TestCase):
             gmux_overrides.install(esp, TARGET['platform_data'], out=io.StringIO())
             self.assertEqual(self.kernel(esp), ['AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'])
 
+    def test_a_driver_this_image_does_not_carry_is_left_out_and_named(self):
+        # Apple's kexts decide this, not this repository: given the image's System volume the install looks, and an
+        # override whose driver bundle is absent is not written and not added.
+        system = Path(tempfile.mkdtemp())
+        for driver in ('AppleGraphicsControl.kext/Contents/PlugIns/AppleMuxControl.kext',
+                       'AppleGraphicsControl.kext/Contents/PlugIns/AppleGraphicsDevicePolicy.kext'):
+            (system / 'System/Library/Extensions' / driver).mkdir(parents=True)
+        esp = self.esp()
+        out = io.StringIO()
+        written = gmux_overrides.install(esp, TARGET['platform_data'], out=out, system=system)
+        self.assertEqual(written, ['AMC-Override.kext', 'AGDP-Override.kext'])
+        self.assertEqual(self.kernel(esp), ['AMC-Override.kext', 'AGDP-Override.kext'])
+        self.assertIn('AGPM-Override', out.getvalue())
+        self.assertIn('no such class in this image', out.getvalue())
+
+    def test_an_image_with_none_of_the_three_installs_nothing_and_says_which(self):
+        system = Path(tempfile.mkdtemp())          # a System volume of a build that dropped all three
+        esp = self.esp()
+        out = io.StringIO()
+        self.assertEqual(gmux_overrides.install(esp, TARGET['platform_data'], out=out, system=system), [])
+        self.assertEqual(self.kernel(esp), [])
+        for driver in ('AppleMuxControl', 'AppleGraphicsDevicePolicy', 'AppleGraphicsPowerManagement'):
+            self.assertIn(driver, out.getvalue())
+
+    def test_without_a_system_volume_nothing_is_claimed_about_the_drivers(self):
+        # the check needs the image; without it the plan is the three, as it always was, and no verdict is printed
+        self.assertIsNone(gmux_overrides.drivers(None))
+        self.assertEqual([why for _, why in gmux_overrides.plan(Path('.'), TARGET['platform_data'])], [None, None, None])
+
+    def test_each_override_names_the_apple_kext_that_carries_its_class(self):
+        # the paths are Apple's layout and OCLP's own payloads confirm where the three live
+        paths = {spec['name']: gmux_overrides.override_driver(spec) for spec in gmux_overrides.OVERRIDES}
+        self.assertEqual(paths, {
+            'AMC-Override': 'System/Library/Extensions/AppleGraphicsControl.kext/Contents/PlugIns/AppleMuxControl.kext',
+            'AGDP-Override': 'System/Library/Extensions/AppleGraphicsControl.kext/Contents/PlugIns/AppleGraphicsDevicePolicy.kext',
+            'AGPM-Override': 'System/Library/Extensions/IOPlatformPluginFamily.kext/Contents/PlugIns/AppleGraphicsPowerManagement.kext'})
+
     def test_an_esp_with_kexts_from_another_model_installs_nothing(self):
         esp = self.esp()
         self.assertEqual(gmux_overrides.install(esp, {}, out=io.StringIO()), [])

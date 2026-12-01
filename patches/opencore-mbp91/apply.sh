@@ -7,5 +7,10 @@ set -eu
 # The kit's Python for the Mac the assembly runs on (golden-image.py sets OCLP_PYTHON); the builder VM's share copy
 # for the legacy runner. HAO_TARGET_DATA (docs/layout.md) names the target's platform_data, where its "gmux" model is.
 PY=${OCLP_PYTHON:-/private/var/ssdshare/py/bin/python3.12}
-"$PY" -I "$P/src/gmux_overrides.py" install --esp "$ESP" --target-data "${HAO_TARGET_DATA:?}"
+# $SYS is the image's mounted System volume. The overrides attach to classes inside Apple's own kexts, and no list in
+# this repository says which kexts a Darwin 27 image carries: with the volume in hand the installer looks, leaves out
+# (and names) an override whose driver is missing, rather than install a codeless kext that would attach to nothing.
+set -- install --esp "$ESP" --target-data "${HAO_TARGET_DATA:?}"
+[ -n "${SYS:-}" ] && set -- "$@" --system "$SYS"
+"$PY" -I "$P/src/gmux_overrides.py" "$@"
 plutil -lint "$ESP/EFI/OC/config.plist"

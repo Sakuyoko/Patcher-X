@@ -379,6 +379,8 @@
   },
   "wireless": {
    "pci": "0x14e4:0x4331",
+   "acpi_name": "ARPT",
+   "pci_path": "PciRoot(0x0)/Pci(0x1c,0x1)/Pci(0x0,0x0)",
    "oclp_chipset": "AirPortBrcm4360",
    "driver": "AirPortBrcmNIC, injected by AirportBrcmFixup's AirPortBrcmNIC_Injector",
    "note": "the stock BCM4331 (BCM94331) of a MacBookPro9,1. OCLP's detection files 0x4331 under AirPortBrcm4360, which is why the build's Kernel.Add carries IOSkywalkFamily, IO80211FamilyLegacy + AirPortBrcmNIC.kext, AirPortBrcmNIC-Tahoe and AirportBrcmFixup + AirPortBrcmNIC_Injector; the injector's IONameMatch is what gives an 0x4331 card a personality in AirPortBrcmNIC, whose own match is 0x43ba/0x43a3/0x43a0 only. A card swapped for a BCM43602 (0x43ba) would take the AirPortBrcmNIC path directly, with no injector"
