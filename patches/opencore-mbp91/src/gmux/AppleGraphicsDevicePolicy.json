@@ -1,6 +1,15 @@
 {
+ "bundle": {
+  "#OSBundleLibraries": {
+   "com.apple.driver.AppleGraphicsDevicePolicy": "5.2.7"
+  },
+  "CFBundleGetInfoString": "AGDP-Override",
+  "LSMinimumSystemVersion": "11.3",
+  "NSHumanReadableCopyright": "Copyright \u00a9 Dortania",
+  "OSBundleRequired": "Safe Boot"
+ },
  "key": "MacBookPro9,1",
- "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsDevicePolicy/Info.plist's AppleGraphicsDevicePolicy personality, unchanged. This Mac's row is the personality's own (a table entry named \"none\" names its \"Default\"; a row given in full is AGPM's). src/gmux_overrides.py writes the personality as it is here under our own CFBundleIdentifier.",
+ "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsDevicePolicy/Info.plist: the whole personality (AppleGraphicsDevicePolicy), and the bundle-level keys its own build boots with (LSMinimumSystemVersion, OSBundleRequired). src/gmux_overrides.py writes them under our own CFBundleIdentifier.",
  "personality": "AppleGraphicsDevicePolicy",
  "personality_keys": {
   "CFBundleIdentifier": "com.apple.driver.AppleGraphicsDevicePolicy",

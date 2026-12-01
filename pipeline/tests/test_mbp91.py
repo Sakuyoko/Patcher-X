@@ -49,10 +49,13 @@ class Target(unittest.TestCase):
         self.assertEqual(data['gmux']['model'], 'MacBookPro9,1')
         self.assertEqual(data['model_gates']['renamed'], 'NacBookPro9,1')
         self.assertTrue(data['mediaanalysisd_off'])
-        # every reason the model adds is for an element this image has, and names the recipe that made it
+        # every reason the model adds is for an element this image has, and says where it comes from: the three
+        # overrides from this fork's recipe, the Wi-Fi and revblock entries from OCLP's own build decisions
         for element, reason in data['opencore_reasons'].items():
-            self.assertIn('opencore-mbp91', reason if element.startswith('kext:') else 'opencore-mbp91')
-            self.assertTrue(reason.strip())
+            self.assertTrue(reason.strip(), element)
+            self.assertTrue('opencore-mbp91' in reason or 'OCLP' in reason, element)
+            if element.startswith('kext:') and element.endswith('-Override.kext'):
+                self.assertIn('opencore-mbp91', reason, element)
 
     def test_9_2_is_unchanged(self):
         a, b = load(TARGET), load(TARGET_92)
@@ -133,6 +136,66 @@ class Profile(unittest.TestCase):
         self.assertEqual(Path(P['set_path'](a['patch_set'])).resolve(), PROFILE.resolve())
         self.assertIn('hardware', a['inputs'])                       # ten OCLP patch sets: the overlay is needed
         self.assertEqual(a['golden_build'] + '/' + a['donor_build'], '26B131/25G342')
+
+
+class Wireless(unittest.TestCase):
+    def test_the_target_records_the_stock_card(self):
+        wireless = load(TARGET)['platform_data']['wireless']
+        self.assertEqual(wireless['pci'], '0x14e4:0x4331')          # BCM4331, as Apple shipped it
+        self.assertEqual(wireless['oclp_chipset'], 'AirPortBrcm4360')   # OCLP's classification of 0x4331
+        self.assertIn('AirPortBrcmNIC_Injector', wireless['driver'])
+
+    def test_the_set_carries_the_whole_stack_the_card_needs(self):
+        # OCLP's wireless.py enables these for an AirPortBrcm4360 card (which 0x4331 is); the injector is what gives
+        # an 0x4331 a personality in AirPortBrcmNIC, whose own match is 0x43ba/0x43a3/0x43a0 only
+        got = P['generate'](str(PROFILE))
+        self.assertIn('golden-gate-wifi-compat', got)                # IO80211/WiFiPeerToPeer compat
+        reasons = load(TOP / 'patches/hao-opencore/src/config-reasons.json')
+        model = load(TARGET)['platform_data']['opencore_reasons']
+        for kext in ('IOSkywalkFamily.kext', 'IO80211FamilyLegacy.kext',
+                     'IO80211FamilyLegacy.kext/Contents/PlugIns/AirPortBrcmNIC.kext',
+                     'AirPortBrcmNIC-Tahoe.kext', 'AirportBrcmFixup.kext',
+                     'AirportBrcmFixup.kext/Contents/PlugIns/AirPortBrcmNIC_Injector.kext'):
+            self.assertIn('kext:' + kext, dict(reasons, **model), kext)
+
+    def test_the_two_wifi_patch_sets_are_the_modern_ones(self):
+        sets = set(load(HARDWARE)['patchset_order'])
+        self.assertIn('Modern Wireless Common', sets)                # what OCLP selects for AirPortBrcm4360 on Tahoe
+        self.assertNotIn('Legacy Wireless', sets)                    # 0x4331 is not AirPortBrcm4331 in OCLP's tables
+
+
+class DownstreamChecks(unittest.TestCase):
+    """The checks that run after this model's recipes, on the config they produce: hao-opencore's reason and provenance
+    audit would stop the build for any enabled kext it cannot account for."""
+
+    def setUp(self):
+        import sys
+        sys.path.insert(0, str(TOP / 'patches/hao-opencore/src'))
+        import config_reasons
+        self.cr = config_reasons
+        self.data = load(TARGET)['platform_data']
+
+    def test_every_override_has_a_provenance_the_audit_accepts(self):
+        prov = dict(load(TOP / 'patches/hao-opencore/src/kext-provenance.json'), **self.data.get('kext_provenance', {}))
+        config = {'Kernel': {'Add': [{'BundlePath': k + '.kext', 'Enabled': True}
+                                      for k in ('AMC-Override', 'AGDP-Override', 'AGPM-Override')]}}
+        self.assertEqual(self.cr.provenance_problems(config, str(TOP / 'patches/opencore-mbp91'), prov), [])
+        for name in ('AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'):
+            self.assertEqual(prov[name]['kind'], 'hao', name)
+
+    def test_the_os_layer_file_stays_model_neutral(self):
+        # the three overrides are this model's: their provenance lives in the target, not in hao-opencore
+        layer = load(TOP / 'patches/hao-opencore/src/kext-provenance.json')
+        for name in ('AMC-Override.kext', 'AGDP-Override.kext', 'AGPM-Override.kext'):
+            self.assertNotIn(name, layer)
+            self.assertIn(name, self.data['kext_provenance'])
+
+    def test_every_override_has_a_reason_the_audit_accepts(self):
+        rules = self.cr.load_reasons(TOP / 'patches/hao-opencore/src/config-reasons.json', self.data)
+        config = {'Kernel': {'Add': [{'BundlePath': k + '.kext', 'Enabled': True}
+                                      for k in ('AMC-Override', 'AGDP-Override', 'AGPM-Override')]},
+                  'NVRAM': {'WriteFlash': True}}
+        self.assertEqual(self.cr.missing(config, rules, self.data), [])
 
 
 class Gmux(unittest.TestCase):

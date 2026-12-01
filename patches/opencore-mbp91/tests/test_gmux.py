@@ -22,6 +22,14 @@ DATA = SRC / 'gmux'
 # OCLP 3.0.0-rc.5's payload plists, when the caller has a checkout: every personality key is compared with them.
 OCLP_PAYLOADS = os.environ.get('HAO_OCLP_PAYLOADS')
 
+
+def have_oclp():
+    """Whether the caller's OCLP checkout really holds the three payload plists. An unset variable and a stale path
+    both mean the same thing: the comparison cannot be made here, and the test is skipped rather than passed off."""
+    if not OCLP_PAYLOADS:
+        return False
+    return all((Path(OCLP_PAYLOADS) / 'Kexts/Plists' / plist / 'Info.plist').is_file() for plist, _ in PLISTS.values())
+
 sys.path.insert(0, str(SRC))
 import gmux_overrides  # noqa: E402
 
@@ -67,13 +75,23 @@ class Data(unittest.TestCase):
         with self.assertRaises(ValueError):
             gmux_overrides.overrides({'gmux': {'model': 'MacBookPro9,2'}})    # rows of another Mac
 
-    @unittest.skipUnless(OCLP_PAYLOADS, 'set HAO_OCLP_PAYLOADS (an OCLP checkout with payloads/)')
+    @unittest.skipUnless(have_oclp(), 'set HAO_OCLP_PAYLOADS to an OCLP checkout with payloads/')
+    def test_the_whole_bundle_is_oclps_apart_from_our_identity(self):
+        for override in gmux_overrides.overrides(TARGET['platform_data']):
+            plist, _ = PLISTS[override.name]
+            theirs = plistlib.loads((Path(OCLP_PAYLOADS) / 'Kexts/Plists' / plist / 'Info.plist').read_bytes())
+            ours = override.info_plist()
+            skip = {'CFBundleIdentifier', 'CFBundleName'}            # ours by design
+            diff = sorted(k for k in set(ours) | set(theirs) if k not in skip and ours.get(k) != theirs.get(k))
+            self.assertEqual(diff, [], override.name)
+
+    @unittest.skipUnless(have_oclp(), 'set HAO_OCLP_PAYLOADS to an OCLP checkout with payloads/')
     def test_each_personality_is_oclps_whole(self):
         for override in gmux_overrides.overrides(TARGET['platform_data']):
             plist, personality = PLISTS[override.name]
             self.assertEqual(override.personality(), oclp_personality(plist, personality), override.name)
 
-    @unittest.skipUnless(OCLP_PAYLOADS, 'set HAO_OCLP_PAYLOADS (an OCLP checkout with payloads/)')
+    @unittest.skipUnless(have_oclp(), 'set HAO_OCLP_PAYLOADS to an OCLP checkout with payloads/')
     def test_this_models_row_is_the_one_oclp_ships(self):
         rows = {n: oclp_personality(*PLISTS[n]) for n in PLISTS}
         self.assertEqual(rows['AMC-Override']['ConfigMap']['MacBookPro9,1'], 'Config4')   # one Intel FB, four NVIDIA
@@ -103,7 +121,9 @@ class Plists(unittest.TestCase):
             plist = override.info_plist()
             self.assertEqual(plist['CFBundleIdentifier'], 'com.hao.gmux.' + name)
             self.assertEqual(list(plist['IOKitPersonalities']), [override.rows['personality']])
-            self.assertEqual(plist['OSBundleRequired'], 'Root')
+            # OCLP's own bundle-level values: the kexts a Mac boots through are in the safe-boot set too
+            for key, value in override.rows['bundle'].items():
+                self.assertEqual(plist.get(key), value, key)
             personality = plist['IOKitPersonalities'][override.rows['personality']]
             self.assertEqual(personality['CFBundleIdentifier'], override.rows['personality_keys']['CFBundleIdentifier'])
 

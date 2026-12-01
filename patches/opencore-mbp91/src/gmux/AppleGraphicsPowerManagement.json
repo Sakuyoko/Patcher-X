@@ -1,6 +1,23 @@
 {
+ "bundle": {
+  "#OSBundleLibraries": {
+   "com.apple.AppleGraphicsDeviceControl": "1.0",
+   "com.apple.driver.IOPlatformPluginFamily": "1.0.0",
+   "com.apple.iokit.IOGraphicsFamily": "1.1",
+   "com.apple.iokit.IONDRVSupport": "1.1",
+   "com.apple.iokit.IOPCIFamily": "1.0",
+   "com.apple.kpi.bsd": "8.3.1",
+   "com.apple.kpi.iokit": "8.3.1",
+   "com.apple.kpi.libkern": "8.3.1",
+   "com.apple.kpi.mach": "8.3.1",
+   "com.apple.kpi.private": "14.0.0"
+  },
+  "CFBundleGetInfoString": "AGPM-Override",
+  "LSMinimumSystemVersion": "11.3",
+  "NSHumanReadableCopyright": "Copyright \u00a9 Dortania"
+ },
  "key": "MacBookPro9,1",
- "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsPowerManagement/Info.plist's AGPM personality, unchanged. This Mac's row is the personality's own (a table entry named \"none\" names its \"Default\"; a row given in full is AGPM's). src/gmux_overrides.py writes the personality as it is here under our own CFBundleIdentifier.",
+ "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsPowerManagement/Info.plist: the whole personality (AGPM), and the bundle-level keys its own build boots with (LSMinimumSystemVersion). src/gmux_overrides.py writes them under our own CFBundleIdentifier.",
  "personality": "AGPM",
  "personality_keys": {
   "CFBundleIdentifier": "com.apple.driver.AGPM",

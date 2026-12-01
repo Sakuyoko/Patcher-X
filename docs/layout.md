@@ -38,8 +38,9 @@ letters, digits and `_`, each VALUE any JSON. An OS-layer recipe stays model-neu
 Keys in use: `model_gates` (golden-gate-userspace, golden-gate-model-gates-mbp91), `opencore_reasons` and
 `kext_provenance` (the reasons and provenance of the model's own OpenCore elements, merged by hao-opencore's
 `config_reasons.py`), `opencore_generic` (the generic image's config may carry the generic-only elements), `gmux`
-(the model's rows of the three GMUX kexts, read by opencore-mbp91), `mediaanalysisd_off` and `wireless_override`
-(the MacBookPro9,1's record of OCLP's two settings that follow its own hardware).
+(the model's rows of the three GMUX kexts, read by opencore-mbp91), and, for the MacBookPro9,1, `mediaanalysisd_off`
+and `wireless`: the record of what OCLP's build chooses for that Mac's own hardware (the 3802-compiler setting and the
+BCM4331's chipset classification), so a change of card is a change of that entry, not of a recipe.
 
 `patches.py check` refuses a `platform_data` that is not an object or has a key of another form.
 

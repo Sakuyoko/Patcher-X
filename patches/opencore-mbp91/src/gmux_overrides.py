@@ -65,19 +65,23 @@ class Override:
         return dict(self.rows['personality_keys'])
 
     def info_plist(self):
-        return {
+        """The bundle OCLP's plist describes, under our identifier. Everything OCLP ships is carried over: the
+        version it uses, #OSBundleLibraries (the dependency on Apple's own kext, which is what makes this a replacement
+        for the personality inside it rather than a second kext of the same class), the safe-boot membership, and the
+        copyright that says whose data this is."""
+        out = {
             'CFBundleDevelopmentRegion': 'English',
             'CFBundleIdentifier': self.bundle_id,
             'CFBundleInfoDictionaryVersion': '6.0',
             'CFBundleName': self.name,
             'CFBundlePackageType': 'KEXT',
-            'CFBundleShortVersionString': '1.0.0',
+            'CFBundleShortVersionString': '9.9.9',
             'CFBundleSignature': '????',
-            'CFBundleVersion': '1.0.0',
+            'CFBundleVersion': '9.9.9',
             'IOKitPersonalities': {self.rows['personality']: self.personality()},
-            # the personality matches an IOResources provider, which exists for every boot on every Mac
-            'OSBundleRequired': 'Root',
         }
+        out.update(self.rows['bundle'])
+        return out
 
     def bundle_path(self):
         return self.name + '.kext'

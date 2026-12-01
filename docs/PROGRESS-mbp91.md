@@ -48,9 +48,17 @@ Intel HD Graphics 4000 (0x0166) and NVIDIA GeForce GT 650M (0x0fd5, Kepler GK107
   `patches/opencore-mbp91/src/gmux/*.json`, rebuilt into codeless kexts at install time with our own identifiers.
 - **The model-gates edit is model-neutral already** (`golden-gate-userspace`'s `src/model_gates.py` reads the target's
   `platform_data`), so the 9,1 needs only its declaration and its own rename (added to the target as `NacBookPro9,1`).
-- **Wireless**: the stock 9,1 has a BCM4331 (0x4331, `AirPortBrcm4360`), which OCLP's `Legacy Wireless` does not
-  cover; the Modern Wireless path (`IO80211FamilyLegacy` + `AirPortBrcmNIC`) is what the image builds. An upgraded
-  BCM43602 (0x43ba) would change the injector selection, which is why the target records it as `wireless_override`.
+- **Wireless: the image is already the right one, and the injector is the reason.** The stock 9,1 card is a BCM4331
+  (0x4331, BCM94331). OCLP's detection files 0x4331 under `AirPortBrcm4360` (its `pci_data.broadcom_ids`), which puts
+  the card on the Modern Wireless path, not the Legacy one: `efi_builder/networking/wireless.py` enables
+  `IOSkywalkFamily.kext`, `IO80211FamilyLegacy.kext` (its `AirPortBrcmNIC.kext` plug-in enabled),
+  `AirPortBrcmNIC-Tahoe.kext` and — through `_wifi_fake_id` — `AirportBrcmFixup.kext` with its
+  `AirPortBrcmNIC_Injector.kext`. That last one is what makes an 0x4331 work: `AirPortBrcmNIC` in both
+  `IO80211FamilyLegacy` and the Tahoe build matches `pci14e4,43ba/43a3/43a0` only, while the injector's `IONameMatch`
+  lists `pci14e4,4331`. Remove the injector and the card has no driver personality; keep it and the stack is OCLP's
+  supported one. The 9,2-taken set carries all five ('Modern Wireless Common' + `golden-gate-wifi-compat`), and the
+  target now records the card it was built for (`platform_data.wireless`, 0x4331). A card swapped for a BCM43602
+  (0x43ba) needs no injector and would take `AirPortBrcmNIC` directly; the target's `wireless.note` says so.
 
 ## What is open
 
@@ -68,11 +76,16 @@ Listed as NEEDS VALIDATION, in the order a first boot settles them:
    the mux configuration still has to match the hardware the firmware left active.
 4. **Sleep and wake across the mux**: lid close and open, sleep with an external display attached, and the
    post-wake GPU state AGPM's 14 P-states govern.
-5. **The model gates' sites on a 9,1 cache**: the declared bytes are the 9,2's until a 26B131 x86_64 cache from this
+5. **Wi-Fi on this chassis**: the card in the 9,1 sits on `RP02` (`PciRoot(0x0)/Pci(0x1c,0x1)/Pci(0x0,0x0)`, the path
+   OCLP assumes for Intel laptops), the antenna configuration differs from the 13-inch's, and the 15-inch also has the
+   2012-era 3-stream layout. What to check on the first boot: `system_profiler SPAirPortDataType` shows `AirPort_BrcmNIC`
+   with `pci14e4,4331`, Wi-Fi joins from Setup Assistant, and a remembered network comes back after reboot. If the card
+   is absent from the list, the injector is the first suspect (`ioreg -l | grep -i -e Injector -e BrcmNIC`).
+6. **The model gates' sites on a 9,1 cache**: the declared bytes are the 9,2's until a 26B131 x86_64 cache from this
    Mac is harvested; the planner refuses a cache whose sites are not the model's, so a wrong-site build cannot install.
-6. **The Thunderbolt display path** (`AppleThunderboltNHI` over the 9,1's own Thunderbolt controller) and HDMI audio
+7. **The Thunderbolt display path** (`AppleThunderboltNHI` over the 9,1's own Thunderbolt controller) and HDMI audio
    through the 650M (HDAU, 0x0e1b), neither of which the 13-inch has.
-7. **Everything else the 9,2 image claims** (see [progress.md](progress.md)) is inherited unmeasured on this model:
+8. **Everything else the 9,2 image claims** (see [progress.md](progress.md)) is inherited unmeasured on this model:
    startup time, Live Text, AirDrop, USB 3, SD, App Store.
 
 ## Assembly and build

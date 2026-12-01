@@ -17,8 +17,8 @@ machine's model:
 | AppleGraphicsDevicePolicy | `AppleGraphicsDevicePolicy` | `ConfigMap` | `MacBookPro9,1` → `none` |
 | AppleGraphicsPowerManagement | `AGPM` | `Machines` | `MacBookPro9,1` → 14 P-states on GFX0, heuristic on IGPU |
 
-When macOS dropped support for the model, the rows went with it; the drivers stayed. A Mac whose model matches no row
-gets each driver's `Default` behaviour instead, which on a 2012 dual-GPU machine is not the same machine: the mux
+The drivers no longer meet this model — its SMBIOS is not one they accept — so each one falls back to its `Default`
+behaviour, which on a 2012 dual-GPU machine is not the same machine: the mux
 configuration (one Intel frame buffer against four NVIDIA ones, `Policy 48`, `EnergySavingPolicy 1`) is Apple's
 per-model choice, and AGPM without a machine row leaves the NVIDIA card at a fixed state.
 

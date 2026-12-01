@@ -21,7 +21,7 @@
    "cpu.name, cpu.leafs": "this model's stock i7-3615QM (4 cores, 8 threads, 2.3-3.3 GHz), the CPU the 16 GB configuration ships with",
    "cpu.flags": "sysctl machdep.cpu.features on a MacBookPro9,1 (Ivy Bridge: no AVX2, as on the 9,2)",
    "third_party_sata_ssd": "the 512 GB SATA SSD people fit in this Mac (it shipped with an HDD); affects the OpenCore build only",
-   "wireless": "the card this Mac was built with: Broadcom BCM4331 (0x14e4:0x4331), AirPortBrcm4360 in OCLP's classification; a Mac upgraded to a BCM43602 reports 0x43ba, see platform_data wireless_override",
+   "wireless": "the card this Mac was built with: Broadcom BCM4331 (0x14e4:0x4331), AirPortBrcm4360 in OCLP's classification; a Mac upgraded to a BCM43602 reports 0x43ba, see platform_data wireless",
    "selected patch sets": "OCLP 3.0.0-rc.5's own selection for MacBookPro9,1 on Darwin 27, computed from the patchesets detector with this profile (nine for the 9,2, ten here: Nvidia Kepler joins)"
   },
   "model": "MacBookPro9,1",
@@ -369,16 +369,33 @@
    "note": "the Mac the override rows are keyed by (patches/opencore-mbp91); no OS recipe names it, and a target naming another Mac is refused"
   },
   "mediaanalysisd_off": true,
-  "wireless_override": {
-   "pci": "0x14e4:0x43ba",
-   "oclp_chipset": "AirportBrcmNIC",
-   "note": "an upgraded BCM43602; without it the build is the stock BCM4331 (0x4331, AirPortBrcm4360)"
-  },
   "opencore_reasons": {
    "kext:AMC-Override.kext": "this recipe (opencore-mbp91): AppleMuxControl's rows for this model, from OCLP 3.0.0-rc.5's plist. Without them the mux driver uses its Default configuration, which is a Tesla-era NVIDIA mux, not this Mac's Intel/NVIDIA one (one Intel frame buffer against four NVIDIA ones, Policy 48)",
    "kext:AGDP-Override.kext": "this recipe (opencore-mbp91): AppleGraphicsDevicePolicy's row for this model, which is Apple's \"none\": no display is activated or unloaded by model. Installed only when the image carries the NVIDIA driver",
    "kext:AGPM-Override.kext": "this recipe (opencore-mbp91): AGPM's machine row for this model, both GPUs' power states (14 P-states on GFX0, the IGPU heuristic). Without a row of its own AGPM leaves this Mac's NVIDIA card at a fixed state",
-   "nvram-add:4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:revblock=gmux,media": "OCLP's RestrictEvents block for this model (efi_builder/misc.py _re_generate_block_arguments: MacBookPro6,x, 9,1 and 10,1 get gmux), plus media because this model's GPUs are 3802-compiler ones (disable_mediaanalysisd). The 9,2 has no GMUX and gets media alone, which is why its config cannot be copied. golden-gate-live-text-service, which runs later, removes media and keeps gmux (it filters only that token)"
+   "nvram-add:4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:revblock=gmux,media": "OCLP's RestrictEvents block for this model (efi_builder/misc.py _re_generate_block_arguments: MacBookPro6,x, 9,1 and 10,1 get gmux), plus media because this model's GPUs are 3802-compiler ones (disable_mediaanalysisd). The 9,2 has no GMUX and gets media alone, which is why its config cannot be copied. golden-gate-live-text-service, which runs later, removes media and keeps gmux (it filters only that token)",
+   "kext:AirPortBrcmNIC-Tahoe.kext": "OCLP Wi-Fi (efi_builder/networking/wireless.py): the Tahoe build of AirPortBrcmNIC, for a Wi-Fi card in AirPortBrcm4360 or AirportBrcmNIC. This model's stock card is the BCM4331 (0x4331, platform_data wireless): OCLP files it under AirPortBrcm4360, so this kext is what the injector's match lands on",
+   "kext:AirportBrcmFixup.kext/Contents/PlugIns/AirPortBrcmNIC_Injector.kext": "AirportBrcmFixup's injector, which is what makes a BCM4331 work at all on Tahoe: its IONameMatch lists pci14e4,4331, and AirPortBrcmNIC's own match is 0x43ba/0x43a3/0x43a0 only. OCLP enables it for AirPortBrcm4360 cards (_wifi_fake_id)"
+  },
+  "wireless": {
+   "pci": "0x14e4:0x4331",
+   "oclp_chipset": "AirPortBrcm4360",
+   "driver": "AirPortBrcmNIC, injected by AirportBrcmFixup's AirPortBrcmNIC_Injector",
+   "note": "the stock BCM4331 (BCM94331) of a MacBookPro9,1. OCLP's detection files 0x4331 under AirPortBrcm4360, which is why the build's Kernel.Add carries IOSkywalkFamily, IO80211FamilyLegacy + AirPortBrcmNIC.kext, AirPortBrcmNIC-Tahoe and AirportBrcmFixup + AirPortBrcmNIC_Injector; the injector's IONameMatch is what gives an 0x4331 card a personality in AirPortBrcmNIC, whose own match is 0x43ba/0x43a3/0x43a0 only. A card swapped for a BCM43602 (0x43ba) would take the AirPortBrcmNIC path directly, with no injector"
+  },
+  "kext_provenance": {
+   "AMC-Override.kext": {
+    "kind": "hao",
+    "source": "hao: opencore-mbp91 makes it per image from OCLP 3.0.0-rc.5's payloads/Kexts/Plists/AppleMuxControl|AppleGraphicsDevicePolicy|AppleGraphicsPowerManagement personality (patches/opencore-mbp91/src/gmux/*.json, compared key by key by that recipe's tests); its Info.plist is generated at install, so there is no upstream bundle to pin"
+   },
+   "AGDP-Override.kext": {
+    "kind": "hao",
+    "source": "hao: opencore-mbp91 makes it per image from OCLP 3.0.0-rc.5's payloads/Kexts/Plists/AppleMuxControl|AppleGraphicsDevicePolicy|AppleGraphicsPowerManagement personality (patches/opencore-mbp91/src/gmux/*.json, compared key by key by that recipe's tests); its Info.plist is generated at install, so there is no upstream bundle to pin"
+   },
+   "AGPM-Override.kext": {
+    "kind": "hao",
+    "source": "hao: opencore-mbp91 makes it per image from OCLP 3.0.0-rc.5's payloads/Kexts/Plists/AppleMuxControl|AppleGraphicsDevicePolicy|AppleGraphicsPowerManagement personality (patches/opencore-mbp91/src/gmux/*.json, compared key by key by that recipe's tests); its Info.plist is generated at install, so there is no upstream bundle to pin"
+   }
   }
  }
 }

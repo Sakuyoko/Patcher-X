@@ -1,6 +1,14 @@
 {
+ "bundle": {
+  "#OSBundleLibraries": {
+   "com.apple.driver.AppleMuxControl": "5.2.7"
+  },
+  "CFBundleGetInfoString": "AMC-Override",
+  "NSHumanReadableCopyright": "Copyright \u00a9 Dortania",
+  "OSBundleRequired": "Safe Boot"
+ },
  "key": "MacBookPro9,1",
- "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleMuxControl/Info.plist's AppleMuxControl personality, unchanged. This Mac's row is the personality's own (a table entry named \"none\" names its \"Default\"; a row given in full is AGPM's). src/gmux_overrides.py writes the personality as it is here under our own CFBundleIdentifier.",
+ "note": "every key of OCLP 3.0.0-rc.5 payloads/Kexts/Plists/AppleMuxControl/Info.plist: the whole personality (AppleMuxControl), and the bundle-level keys its own build boots with (OSBundleRequired). src/gmux_overrides.py writes them under our own CFBundleIdentifier.",
  "personality": "AppleMuxControl",
  "personality_keys": {
   "CFBundleIdentifier": "com.apple.driver.AppleMuxControl",
