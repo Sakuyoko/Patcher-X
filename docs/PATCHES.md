@@ -9,7 +9,7 @@ A file made on the target lists what it is made *after* there. A *seed* file is 
 changes after install (`"content": "seed"` with a `"reason"`): `hao verify` checks it is there with its
 attributes, not its bytes.
 
-64 of 66 patches declare their files so far.
+65 of 67 patches declare their files so far.
 
 ## darwin27-kernel
 
@@ -711,6 +711,17 @@ Revision r10, status product. [Recipe](../patches/metalold-selectors/README.md)
   1. `weak-load-metalold-selectors`: macho.add-dylib LC_LOAD_WEAK_DYLIB /usr/lib/libmetalold-selectors.dylib.
      The driver loads the Metal selector shim, so frameworks that send newer Metal selectors get an answer instead of an unrecognized-selector crash; weak, so the driver still loads without the library.
 - `usr/lib/libmetalold-selectors.dylib`: whole file from hao (row metalold_selectors). New file: Metal selector shim built by build/make, ad hoc signed. Installed mode 0755, owner root:wheel, flags restricted.
+
+## opencore-imac132
+
+Revision r1, status experiment. [Recipe](../patches/opencore-imac132/README.md)
+
+- `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: from hao · opencore-imac132; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
+  1. `gmux-applegraphicsdevicepolicy-personality`: plist.set IOKitPersonalities = {}.
+     IMac13,2's AppleGraphicsDevicePolicy row ("none": no display is activated or unloaded by model).
+- `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: from hao · opencore-imac132; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
+  1. `gmux-applegraphicspowermanagement-personality`: plist.set IOKitPersonalities = {}.
+     IMac13,2's AGPM machine row: both GPUs' power states (GFX0 and IGPU, control-id 17 and 16).
 
 ## opencore-mbp91
 

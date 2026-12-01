@@ -226,8 +226,12 @@ class DetectTest(unittest.TestCase):
             f.write_text('{}')
             with self.assertRaises(DETECT.DetectError):
                 DETECT.load(f)
+        # both a recorded profile and a target: the 27-inch iMac is a supported model now (profiles/imac132.json)
+        p = DETECT.for_model('iMac13,2')
+        self.assertEqual(p['target'], 'imac132')
+        self.assertIn('imac132', p['packs'])
         with self.assertRaises(DETECT.DetectError):
-            DETECT.for_model('iMac13,2')
+            DETECT.for_model('iMac13,3')          # a model with no profile in this tree
 
 
 class DiskGateTest(unittest.TestCase):

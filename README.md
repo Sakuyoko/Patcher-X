@@ -32,6 +32,7 @@ three kernel extensions — the GMUX and the card it switches to.
 | **`revblock=gmux`** | Only a dual-GPU Mac gets it: `media` becomes `gmux,media` | `pipeline/targets/mbp91.json` |
 | **Model gates, pack, profile, set, assembly** | A 9,1 image that plans clean, end to end | `pipeline/targets`, `packs`, `pipeline/profiles`, `pipeline/sets`, `pipeline/assemblies` |
 | **Wi-Fi recorded as hardware** | The stock card is a BCM4331 (`0x14e4:0x4331`), which OCLP files under `AirPortBrcm4360` — the Modern Wireless path, not Legacy. The injector is what gives `0x4331` a personality in `AirPortBrcmNIC`, whose own match is `0x43ba/0x43a3/0x43a0` only | `platform_data.wireless` |
+| **A second Mac: iMac13,2** | The 27-inch Late 2012 iMac: same ten patch sets, its own pack, and **two** GMUX overrides (AGDP and AGPM — no AppleMuxControl, because OCLP's table has no row for this model), its Wi-Fi on RP03 instead of RP02 | [`patches/opencore-imac132`](patches/opencore-imac132/README.md), [`docs/PROGRESS-imac132.md`](docs/PROGRESS-imac132.md) |
 
 ### The GMUX, in one paragraph
 
@@ -48,15 +49,21 @@ it, it installs all three and claims nothing either way.
 
 ## Status
 
-**Built and planned on this tree. Not yet installed on a MacBookPro9,1.** This is the honest boundary: everything
-below is true of the repository, and nothing below is a claim about a machine that has not run it.
+**Built and planned on this tree. Not yet installed on a MacBookPro9,1 or an iMac13,2.** This is the honest
+boundary: everything below is true of the repository, and nothing below is a claim about a machine that has not run
+it.
 
 What the first boot settles is kept in **[docs/PROGRESS-mbp91.md](docs/PROGRESS-mbp91.md)**, in the order it settles
 it — whether the three drivers are in the image at all, whether the overrides bind, which GPU drives the panel, sleep
 and wake across the mux, and the radio on this chassis. `kextstat`, `ioreg` and `system_profiler` commands for each are
 in that file.
 
-The 13-inch status, from upstream, is inherited unmeasured on this model: `docs/progress.md`, and the table in
+The 27-inch iMac (iMac13,2) is the third target: the same recipes plus its own pack and its own two GMUX overrides
+(AppleGraphicsDevicePolicy and AGPM — no AppleMuxControl, because OCLP's table has no row for this model). What that
+adds and what is unmeasured on it is **[docs/PROGRESS-imac132.md](docs/PROGRESS-imac132.md)**; nothing about it has
+been read off the machine.
+
+The 13-inch status, from upstream, is inherited unmeasured on these models: `docs/progress.md`, and the table in
 [docs/gallery.md](docs/gallery.md) for what the graphics stack does once it runs.
 
 ## Risks
@@ -124,6 +131,7 @@ and conventions, including a worked example from a clean clone to a pull request
 | Document | Read it for |
 |---|---|
 | [docs/PROGRESS-mbp91.md](docs/PROGRESS-mbp91.md) | **The 15-inch**: what is done, what the research established, what only a first boot can settle |
+| [docs/PROGRESS-imac132.md](docs/PROGRESS-imac132.md) | **The 27-inch iMac**: what is done, what the research established, what only a first boot can settle |
 | [docs/progress.md](docs/progress.md) | Upstream's detailed status and every fix |
 | [docs/install.md](docs/install.md) | Requirements, the USB installer, the Recovery step |
 | [docs/building.md](docs/building.md) | Building an image, and QEMU |

@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "path": "EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist",
+ "origin": {
+  "kind": "hao",
+  "name": "opencore-imac132",
+  "note": "written on the target by src/gmux_overrides.py from src/gmux/AppleGraphicsPowerManagement.json"
+ },
+ "applied_by": "opencore",
+ "edits": [
+  {
+   "id": "gmux-applegraphicspowermanagement-personality",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "IOKitPersonalities"
+    ],
+    "value": {}
+   },
+   "reason": "iMac13,2's AGPM machine row: both GPUs' power states (GFX0 and IGPU, control-id 17 and 16)"
+  }
+ ],
+ "sign": null
+}

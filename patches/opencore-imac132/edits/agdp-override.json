@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "path": "EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist",
+ "origin": {
+  "kind": "hao",
+  "name": "opencore-imac132",
+  "note": "written on the target by src/gmux_overrides.py from src/gmux/AppleGraphicsDevicePolicy.json"
+ },
+ "applied_by": "opencore",
+ "edits": [
+  {
+   "id": "gmux-applegraphicsdevicepolicy-personality",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "IOKitPersonalities"
+    ],
+    "value": {}
+   },
+   "reason": "iMac13,2's AppleGraphicsDevicePolicy row (\"none\": no display is activated or unloaded by model)"
+  }
+ ],
+ "sign": null
+}

@@ -1,0 +1,13 @@
+{
+ "comment": "imac132-beta-v0.0.1: the 27-inch iMac (iMac13,2) release candidate: beta-v0.0.1's recipes, the same OS layer, seed and cache posts, with this model's pack in place of the 9,2's, and the cache rebuilt on the target during installation (golden-gate-shared-cache-install). That rebuild folds the provider files into the cache and removes them from System (tools/shared-cache's relayout), so a recipe that changes one has to come before it. The model gates recipe is left out: iMac13,2 is not on 27.x's unsupported-model lists and no 26B131 cache harvested here carries its sites (docs/PROGRESS-imac132.md). Release gates still apply; every recipe is unproven on this model.",
+ "target": "imac132",
+ "recipes": [
+  "opencore-imac132"
+ ],
+ "variants": [
+  "cache-fold",
+  "cache-catalog",
+  "cache-install"
+ ],
+ "release": true
+}

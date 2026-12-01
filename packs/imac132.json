@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "description": "iMac13,2 model files: its OpenCore EFI, the 27-inch's GMUX overrides (DualGPUPatch + AGDPSupport) and its Kepler-side host fixes.",
+ "detect": {
+  "board_ids": [
+   "Mac-FC02E91DDD3FA6A4"
+  ]
+ },
+ "oclp_patchsets": [],
+ "phase": "installer",
+ "proven_on": [],
+ "layer": "platform",
+ "kind": "model",
+ "platform": "apple-intel"
+}
