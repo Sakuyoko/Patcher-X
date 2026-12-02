@@ -72,9 +72,11 @@ Listed as NEEDS VALIDATION, in the order a first boot settles them:
 
 1. **The target's hardware record is not a reading.** `pipeline/targets/imac132.json`'
    `oclp_hardware_profile.sources` says so for `cpu.name/flags/leafs` (the Ivy Bridge generation's set, an i7-3770,
-   not this machine's `sysctl`) and `pci` (absent on purpose rather than copied from the 9,1 — in particular the
-   Kepler card's device id, `0x0fe0` / `0x11a2` / `0x11a3`, depends on which configuration this machine is). Replace
-   both with `ioreg -p IODeviceTree -a` and `sysctl machdep.cpu` from the actual machine. The target's `esp` is
+   not this machine's `sysctl`) and `pci` (the 9,1's 28 devices, not an iMac's — in particular the Kepler card's
+   device id `0x0fd5` is the 9,1's GT 650M, where this model shipped `0x0fe0` / `0x11a2` / `0x11a3`). The PCI map is
+   only a placeholder for the OCLP hardware profile (the patch sets come from `oclp_patch_sets_record`, which is
+   OCLP's own selection), but a probe would read a Kepler device id this profile does not claim. Replace both with
+   `ioreg -p IODeviceTree -a` and `sysctl machdep.cpu` from the actual machine. The target's `esp` is
    likewise a name for a handover file that no build has produced.
 2. **Whether the Kepler drivers reach WindowServer at all.** This is the whole question for this model: one GPU, no
    fallback, and the only drivers are OCLP's `Nvidia Kepler` set (Catalina-era GeForce/NVDAResman/NVDAGK100Hal/

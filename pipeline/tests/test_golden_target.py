@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +41,13 @@ class RecordingCommands(fixture.FakeCommands):
             return super().run(command, env=env, capture=capture)
         finally:
             self.entries[-1]['capture'] = capture
+
+
+def uname(machine):
+    """os.uname() as a Mac of MACHINE reports it: the test machine's own fields except the machine name."""
+    parts = os.uname()
+    return SimpleNamespace(sysname=parts.sysname, nodename=parts.nodename, release=parts.release,
+                           version=parts.version, machine=machine)
 
 
 def normalise(value, root):
@@ -106,7 +114,10 @@ class ImageTargetCommandSequence(unittest.TestCase):
 
     def test_image_target_issues_the_recorded_commands(self):
         expected = json.loads(EXPECTED.read_text())
-        actual = observe()
+        # golden-image.py takes the Intel snapshot bless on an x86_64 host (its own test); the fixture is the builder
+        # VM's sequence, so the host is the VM's arm64 here rather than the machine running the test.
+        with patch('os.uname', return_value=uname('arm64')):
+            actual = observe()
         self.assertEqual(sorted(expected), sorted(actual))
         for name in SCENARIOS:
             with self.subTest(scenario=name):
@@ -442,6 +453,7 @@ class LayoutDiskBindingTests(unittest.TestCase):
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--write']:
-        EXPECTED.write_text(json.dumps(observe(), indent=1, sort_keys=True)+'\n')
+        with patch('os.uname', return_value=uname('arm64')):
+            EXPECTED.write_text(json.dumps(observe(), indent=1, sort_keys=True)+'\n')
     else:
         unittest.main()

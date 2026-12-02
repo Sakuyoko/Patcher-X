@@ -122,13 +122,18 @@ class Result(unittest.TestCase):
         self.assertIsNone(r['rc'])
 
 
-def make_repo(path):
+def git_head(repo):
+    return subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=repo, capture_output=True, text=True).stdout.strip()
+
+
+def make_repo(path, message='one'):
+    """A repository with one commit of one file; returns its commit id."""
     path.mkdir()
     run = lambda *a: subprocess.run(['git', *a], cwd=path, check=True, capture_output=True)
     run('init', '-q')
     (path / 'f.txt').write_text('one\n')
     run('add', 'f.txt')
-    run('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'one')
+    run('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', message)
     return subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=path, capture_output=True, text=True).stdout.strip()
 
 
@@ -249,8 +254,12 @@ class Run(unittest.TestCase):
         self.d = tempfile.TemporaryDirectory()
         self.root = Path(self.d.name).resolve()
         self.rel = release_dir(self.root / 'release')
-        self.head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=TOP, capture_output=True,
-                                   text=True).stdout.strip()
+        # The run's repository: a fresh one with a real history (bundle() needs a repository it can bundle; a shallow
+        # checkout, as a CI clone is, cannot be), carrying this checkout's commit message so the run reads as one made
+        # from the checkout. The commit itself is this repository's, not the checkout's (which may be shallow).
+        self.repo = self.root / 'repo'
+        self.head = make_repo(self.repo, message=subprocess.run(
+            ['git', 'log', '-1', '--format=%s'], cwd=TOP, capture_output=True, text=True).stdout.strip())
         self.lines = ['%s 5 https://example.invalid/dss_shim.dylib dss_shim.dylib' % ('1' * 64),
                       '%s 9 https://example.invalid/kdk.dmg KDK.dmg' % ('2' * 64)]
         self.patch = {}
@@ -268,7 +277,7 @@ class Run(unittest.TestCase):
         out = self.root / 'out'
         rc = F['main']([str(self.rel), self.head, '--out', str(out), '--vm', str(self.root / 'vm'), *extra],
                        vm=vm, store=self.root, check=lambda url, h: h in have, run=fill,
-                       needs=lambda release: self.lines)
+                       needs=lambda release: self.lines, repo=self.repo)
         return rc, json.loads((out / 'fresh-mac.json').read_text())
 
     def test_a_passing_run(self):
@@ -291,6 +300,14 @@ class Run(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertFalse(r['passed'])
         self.assertEqual(vm.calls[-1], ('stop',))
+
+    def test_a_shallow_repository_is_refused_by_name(self):
+        # a CI clone is shallow: git refuses it as a bundle's source (it would carry no "shallow" line the guest could
+        # unshallow from), and the error is git's, so the caller knows to run from a full checkout
+        shallow = self.root / 'shallow'
+        subprocess.run(['git', 'clone', '-q', '--depth=1', 'file://' + str(self.repo), str(shallow)], check=True)
+        with self.assertRaises(subprocess.CalledProcessError):
+            F['bundle'](shallow, git_head(shallow), self.root / 'x.bundle')
 
     def test_a_mirror_without_the_files_stops_before_the_vm(self):
         vm = FakeVM(commit=self.head)

@@ -93,6 +93,10 @@ NEEDS VALIDATION: new recipe. Nothing is installed on a Mac yet; the next MacBoo
 
 ## Revisions
 
+- r3 2026-12-02 The three specs name OCLP as the origin of the bytes they edit: the ESP is the OpenCore layer, and
+  what `src/gmux_overrides.py` writes there is OCLP's payload plist (under our bundle identifier), so `origin.kind` is
+  `oclp`, not `hao`. The ledger refused the old kind (spec origin hao, but the file comes from oclp); what it installs
+  is unchanged.
 - r2 2026-12-01 The three plists are declared as what they are: specs applied by OpenCore on the target, not whole
   files from OCLP. An origin with no row and no source is deferred by the materialiser, so the previous declaration
   could not compose — and it named OCLP as the source of bytes OCLP does not carry.

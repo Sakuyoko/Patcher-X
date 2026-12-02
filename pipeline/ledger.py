@@ -2,7 +2,8 @@
 """ledger: every file the recipes of a set declare, as one origin + ordered writes, and the chains it refuses.
 
   ledger.py SET TARGET BUILD [--json]          SET = pipeline/sets/SET.txt, TARGET = pipeline/targets/NAME.json
-  ledger.py SET TARGET BUILD --write-expected  record this set's chains in pipeline/ledger-expected.json (review it)
+  ledger.py SET TARGET BUILD --write-expected  record this set's chains in pipeline/ledger-expected.json (review it),
+                                               under "sets" when SET's recipes are a family's own (e.g. a beta set)
 
 Layers, lowest first: Golden Gate's own System ("apple"), the Tahoe donor roots (tools/tahoe-donors/recipes/
 intel-donors.json, "tahoe"), OCLP's hardware overlay for the target (tools/oclp-hardware/profiles/TARGET.json, and
@@ -20,10 +21,12 @@ and always refuses an edit spec whose origin kind is not the kind of the file it
 inside its own tree edits what that tree installed (no chain). An expected entry that no longer matches is refused
 too, so the list only ever shrinks as chains are collapsed.
 
-pipeline/ledger-expected.json is {"chains": {PATH: {"chain", "writers"}}}, one list for every set: a chain is
-expected by what it is (its path, kind and writers), not by the set it was first seen in, so any set that applies
-the same recipes passes with the same entries. An entry applies to a set when the set applies every recipe it names;
-only then can it be stale.
+pipeline/ledger-expected.json is {"chains": {PATH: {"chain", "writers"}}, "sets": {SET: {PATH: {"chain",
+"writers"}}}}: the chains every set is held to, and, under "sets", those of one image family. An entry applies to a
+set when the set applies every recipe it names; only then can it be stale. A family entry (SET, a set name such as
+"mbp91-beta-v0.0.1") replaces the shared entries about the recipes that set applies, so two families that swap one
+recipe for another (hao-runtime-fold for hao-runtime, golden-gate-model-gates-mbp91 for -mbp92, the cache rebuild
+for the cache fold) each carry their own chains without editing the shared list or invalidating the other's.
 """
 import json
 import os
@@ -234,29 +237,53 @@ def render(ledger):
     return '\n'.join(out)
 
 
+def chains_of(ledger):
+    """{path: {"chain", "writers"}} for every chain LEDGER has."""
+    return {p: {'chain': e['chain'], 'writers': writer_names(e)} for p, e in sorted(ledger.items()) if e['chain']}
+
+
 def expected_chains(path=EXPECTED):
-    """{path: {"chain", "writers"}}: the expected chains, the same for every set."""
+    """{path: {"chain", "writers"}}: the shared expected chains, the same for every set."""
+    return read_json(path).get('chains', {}) if os.path.isfile(path) else {}
+
+
+def expected_for(setname=None, path=EXPECTED, ledger=None):
+    """The expected chains SETNAME is checked against: the shared list, with the entries about the recipes SETNAME
+    applies replaced by the entries the file holds for it under "sets" (its image family's own chains). Without a
+    family entry every shared entry stands; without LEDGER a family entry replaces the shared entry at the same
+    path only, which is the conservative reading."""
+    shared = expected_chains(path)
+    family = read_json(path).get('sets', {}).get(setname, {}) if setname and os.path.isfile(path) else {}
+    if not family:
+        return shared
+    if ledger is None:
+        return dict(shared, **family)
+    return {p: w for p, w in shared.items() if not applies(w, ledger)} | family
+
+
+def write_expected(ledger, path=EXPECTED, setname=None):
+    """Record LEDGER's chains. With SETNAME, as that set's own entries under "sets" (its family's chains), and only
+    when they differ from what the shared list already expects of the recipes it applies: a family entry for a set
+    the shared list describes would only hide later drift. Without SETNAME in the shared list: entries about this set
+    are replaced by its chains and entries about other sets are kept, so the shared list stays the list every set
+    starts from. Returns how many chains this set has."""
     data = read_json(path) if os.path.isfile(path) else {}
-    return data.get('chains', {})
-
-
-def expected_for(setname=None, path=EXPECTED):
-    """The expected chains SETNAME is checked against: the shared list (SETNAME is kept for callers; the list is
-    keyed by chain, not by set)."""
-    return expected_chains(path)
-
-
-def write_expected(ledger, path=EXPECTED):
-    """Record LEDGER's chains in the shared list: entries about this set (applies()) are replaced by its chains;
-    entries about other sets are kept. Returns the number of chains this set has."""
-    chains = {p: w for p, w in expected_chains(path).items() if not applies(w, ledger)}
-    mine = {p: {'chain': e['chain'], 'writers': writer_names(e)} for p, e in sorted(ledger.items()) if e['chain']}
-    clash = [p for p in mine if p in chains and chains[p] != mine[p]]
-    if clash:
-        raise ValueError('another set expects a different chain for %s' % ', '.join(clash))
-    chains.update(mine)
+    mine = chains_of(ledger)
+    if setname:
+        families = {k: v for k, v in data.get('sets', {}).items() if k != setname}
+        shared = {p: w for p, w in data.get('chains', {}).items() if applies(w, ledger)}
+        if mine != shared:
+            families[setname] = mine
+        data = dict(data, sets=families) if families else {k: v for k, v in data.items() if k != 'sets'}
+    else:
+        chains = {p: w for p, w in data.get('chains', {}).items() if not applies(w, ledger)}
+        clash = [p for p in mine if p in chains and chains[p] != mine[p]]
+        if clash:
+            raise ValueError('another set expects a different chain for %s' % ', '.join(clash))
+        chains.update(mine)
+        data = dict(data, chains=chains)
     with open(path, 'w') as f:
-        f.write(json.dumps({'chains': chains}, indent=1, sort_keys=True) + '\n')
+        f.write(json.dumps(data, indent=1, sort_keys=True) + '\n')
     return len(mine)
 
 
@@ -272,12 +299,14 @@ def main(argv):
         sys.exit('ledger: %s' % x)
     if '--write-expected' in argv:
         try:
-            n = write_expected(ledger)
+            # a shipped family (its profile names a set) records its own chains: another set can swap its recipes
+            family = '--shared' not in argv and os.path.isfile(os.path.join(TOP, 'pipeline', 'profiles', setname + '.json'))
+            n = write_expected(ledger, setname=setname if family else None)
         except ValueError as x:
             sys.exit('ledger: %s' % x)
         print('ledger: recorded %d expected chains for %s' % (n, setname))
         return 0
-    expected = expected_for(setname)
+    expected = expected_for(setname, ledger=ledger)
     problems = lint(ledger, expected)
     if '--json' in argv:
         print(json.dumps({'set': setname, 'files': ledger, 'problems': problems}, indent=1))

@@ -96,8 +96,10 @@ def patch_locks(p, lock_dirs):
 
 
 def short_resolution(r):
-    """'row NAME', 'recipe NAME' or 'dropped' (the reasons are in pipeline/live-swaps.tsv)."""
-    return 'dropped' if r.startswith('dropped') else r.split(':', 1)[0]
+    """'row NAME', 'recipe NAME' or 'dropped' (the reasons are in pipeline/live-swaps.tsv). A resolution may carry a
+    note in parentheses after the name ("row ids_service (golden-gate-ids r3)"): it is part of the cell, so nothing is
+    cut mid-sentence; a colon starts the reason, which the file holds."""
+    return 'dropped' if r.startswith('dropped') else r.split(':', 1)[0].strip()
 
 
 def sets_of(root=TOP / 'patches'):

@@ -10,6 +10,11 @@ import tempfile
 import unittest
 
 SCRIPT=Path(__file__).resolve().parents[1]/'stages/golden-image.py'
+# The snapshot bless golden-image.py issues depends on the machine that makes the image: --mount in the arm64 builder
+# VM, the Intel --folder/--bootefi form on an Intel Mac (both are its own test, below). These tests are about the order
+# of the sequence, so they find the snapshot by what it does, and match on any machine.
+def snapshot_index(commands):
+    return next(i for i,x in enumerate(commands) if x[0]=='bless' and '--create-snapshot' in x)
 spec=importlib.util.spec_from_file_location('golden_image',SCRIPT)
 golden=importlib.util.module_from_spec(spec);spec.loader.exec_module(golden)
 
@@ -226,7 +231,7 @@ class GoldenImageTests(unittest.TestCase):
         at=lambda p:next(i for i,x in enumerate(a) if p(x))
         selectors=at(lambda x:x in installs[:1])
         self.assertLess(at(lambda x:hooks['hao'] in x),selectors);self.assertLess(selectors,at(lambda x:hooks['metal'] in x))
-        self.assertLess(at(lambda x:x[:2]==['bless','--mount']),at(lambda x:x in installs[1:]))   # posts: after the snapshot
+        self.assertLess(snapshot_index(a),at(lambda x:x in installs[1:]))   # posts: after the snapshot
         steps=[row['name'] for row in record['steps']]
         self.assertIn('overlay selectors',steps);self.assertIn('overlay esp',steps);self.assertNotIn('recipe selectors',steps)
         self.assertEqual(record['status'],'assembled')
@@ -276,7 +281,7 @@ class GoldenImageTests(unittest.TestCase):
         version=next(i for i,x in enumerate(a) if i>update and x[0]=='ditto')
         self.assertLess(remount,version)
         self.assertIn(['diskutil','unmount',record['volumes']['preboot']],a[update:remount])
-        snapshot=next(i for i,x in enumerate(a) if x[:2]==['bless','--mount'])
+        snapshot=snapshot_index(a)
         pre=str(Path(self.config['work'])/'mnt/preboot')
         self.assertIn(['diskutil','unmount',pre],a[version:snapshot])
         self.assertTrue(any(i>snapshot and x[:2]==['diskutil','mount'] and x[-1]==record['volumes']['preboot'] for i,x in enumerate(a)))

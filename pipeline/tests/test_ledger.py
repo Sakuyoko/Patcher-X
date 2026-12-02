@@ -121,6 +121,30 @@ class Ledger(unittest.TestCase):
         self.assertEqual(json.loads(out.read_text())['chains'],
                          dict(other, **{METAL: {'chain': 'chain', 'writers': ['oclp', 'a', 'b']}}))
 
+    def test_a_family_set_records_its_own_chains(self):
+        # a set whose recipes another set swaps for others (hao-runtime-fold for hao-runtime, model-gates-mbp91 for
+        # -mbp92, the cache rebuild for the cache fold) reads its own entries under "sets"; the shared list stays what
+        # every other set starts from. Only a family that differs is written: equal entries would hide later drift.
+        self.recipe('a', [{'path': METAL, 'edits': 'edits/m.json'}], {'m.json': self.spec(METAL)})
+        self.recipe('b', [{'path': METAL, 'edits': 'edits/m.json'}], {'m.json': self.spec(METAL)})
+        out = self.d / 'expected.json'
+        self.assertEqual(L['write_expected'](self.ledger(), out), 1)
+        shared = json.loads(out.read_text())['chains']
+        self.recipe('b2', [{'path': METAL, 'edits': 'edits/m.json'}], {'m.json': self.spec(METAL)})
+        self.order.remove('b')                     # recipe('b2') appended it: the family applies a, b2
+        family = self.ledger()
+        self.assertEqual(L['write_expected'](family, out, setname='b2-set'), 1)
+        self.assertEqual(json.loads(out.read_text()), {'chains': shared, 'sets': {'b2-set': {
+            METAL: {'chain': 'chain', 'writers': ['oclp', 'a', 'b2']}}}})
+        self.assertEqual(L['expected_for']('b2-set', out, ledger=family)[METAL]['writers'], ['oclp', 'a', 'b2'])
+        self.assertEqual(L['expected_for'](None, out)[METAL]['writers'], ['oclp', 'a', 'b'])   # unchanged
+        self.assertEqual(L['lint'](family, L['expected_for']('b2-set', out, ledger=family)), [])
+        # and a family whose chains are the shared ones writes no entry at all
+        out2 = self.d / 'same.json'
+        self.assertEqual(L['write_expected'](self.ledger(), out2), 1)
+        self.assertEqual(L['write_expected'](self.ledger(), out2, setname='same-set'), 1)
+        self.assertEqual(list(json.loads(out2.read_text())), ['chains'])
+
     def test_a_recipe_editing_a_file_of_its_own_tree(self):
         kext = 'EFI/OC/Kexts/HaoExec.kext'
         self.recipe('oc', [{'path': kext, 'origin': {'kind': 'hao', 'row': 'r'}, 'tree': True},
@@ -170,11 +194,15 @@ class Repository(unittest.TestCase):
 
     def test_shipped_sets_have_only_expected_chains(self):
         # a new chain, or a listed one that was collapsed, means: update pipeline/ledger-expected.json on purpose.
-        # dev-bs-test (golden-gate-26B131 + pack dev) has the same chains, dev-diagnostics appended to config.plist's
-        for name in ('golden-gate-26B131', 'dev-bs-test'):
+        # dev-bs-test (golden-gate-26B131 + pack dev) has the same chains, dev-diagnostics appended to config.plist's.
+        # The three beta sets carry their own entries under "sets" (they fold the catalog, rebuild the cache on the
+        # target and rename the model), so each is held to its own and the shared list stays every set's starting
+        # point: the dev sets that share those recipes read the beta sets' chains too.
+        for name, target in (('golden-gate-26B131', 'mbp92'), ('dev-bs-test', 'mbp92'), ('beta-v0.0.1', 'mbp92'),
+                             ('mbp91-beta-v0.0.1', 'mbp91'), ('imac132-beta-v0.0.1', 'imac132')):
             setfile = TOP / 'pipeline/sets' / (name + '.txt')
-            led = L['build'](setfile, TOP / 'pipeline/targets/mbp92.json', '26B131/25G342')
-            self.assertEqual(L['lint'](led, L['expected_for'](name)), [], name)
+            led = L['build'](setfile, TOP / 'pipeline/targets' / (target + '.json'), '26B131/25G342')
+            self.assertEqual(L['lint'](led, L['expected_for'](name, ledger=led)), [], name)
 
 
 if __name__ == '__main__':

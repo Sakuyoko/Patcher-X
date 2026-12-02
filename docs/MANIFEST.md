@@ -65,7 +65,7 @@ Undeclared: opencore-generic, opencore-mbp92.
 | metal-metalold | r4 | unfinished | oclp-hook | yes | - | metalold_22d68 dd1ad676 MetalOld.dylib |
 | metalold-selectors | r10 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, beta-v0.0.1, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-beta-v0.0.1, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, dev-ssh-alpha-v0.1.0-fold-catalog, dev-ssh-alpha-v0.1.0, dev-ssh-full-witness, golden-gate-26B131, golden-gate, imac132-beta-v0.0.1, mbp91-beta-v0.0.1 | metalold_selectors 7075829d metalold-selectors-20261105-03d169d7ddae (Patcher-X 789a8c7d) |
 | opencore-generic | r6 | experiment | post | undeclared | generic | qemu_reference_efi 57e3f1c3 qemu-reference-efi-20261117; oclp_source ff509df0 oclp-source.tar |
-| opencore-mbp91 | r2 | experiment | post | yes | mbp91-beta-v0.0.1 | - |
+| opencore-mbp91 | r3 | experiment | post | yes | mbp91-beta-v0.0.1 | - |
 | opencore-mbp92 | r6 | product | post | undeclared | alpha-v0.1.0-fold, alpha-v0.1.0, beta-v0.0.1, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-beta-v0.0.1, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, dev-ssh-alpha-v0.1.0-fold-catalog, dev-ssh-alpha-v0.1.0, dev-ssh-full-witness, golden-gate-26B131, golden-gate | - |
 | rec-audio | r5 | product | recovery | yes | recovery | - |
 | rec-bluetooth-input | r5 | product | recovery | yes | recovery | - |
@@ -345,10 +345,10 @@ Undeclared: opencore-generic, opencore-mbp92.
 - **metalold-selectors** r10
   - `System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver`: edited (1 edit) from OCLP · AppleIntelHD4000GraphicsMTLDriver
   - `usr/lib/libmetalold-selectors.dylib`: from hao (row metalold_selectors)
-- **opencore-mbp91** r2
-  - `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: edited (1 edit) from hao · opencore-mbp91
-  - `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: edited (1 edit) from hao · opencore-mbp91
-  - `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: edited (1 edit) from hao · opencore-mbp91
+- **opencore-mbp91** r3
+  - `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: edited (1 edit) from OCLP · OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleMuxControl
+  - `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: edited (1 edit) from OCLP · OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsDevicePolicy
+  - `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: edited (1 edit) from OCLP · OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsPowerManagement
 - **rec-audio** r5
   - `System/Library/Extensions/AppleHDA.kext`: from OCLP · AppleHDA 26.0 Beta 1
   - `System/Library/Extensions/IOAudioFamily.kext`: from Tahoe donor · Tahoe IOAudioFamily.kext
@@ -528,7 +528,7 @@ No swapped files on it.
 
 Image 8fb92d5, pushed 2026-11-14 10:11:23 (built 2026-11-14 09:13 from d970c5b3, set dev-bs-test).
 
-19 trial swaps not listed (15 resolved in the private resolution file).
+18 trial swaps not listed (15 resolved in the private resolution file).
 
 10 more swaps since the push are no longer there (restored or removed; read over SSH).
 
@@ -538,6 +538,7 @@ Image 8fb92d5, pushed 2026-11-14 10:11:23 (built 2026-11-14 09:13 from d970c5b3,
 | 2026-11-14 16:17:41 | `/Library/LaunchDaemons/org.hao.slice-guard.plist` | a53b4de7 | trial, recipe golden-gate-appstore-slices | there |
 | 2026-11-14 16:17:41 | `/usr/local/libexec/hao-slice-guard` | 45466f53 | trial, recipe golden-gate-appstore-slices | there |
 | 2026-11-14 19:57:09 | `/System/Library/PrivateFrameworks/DeviceToDeviceManager.framework/PlugIns/awdl_d2d.bundle/Contents/_CodeSignature/CodeResources` | 54c07b4c | proven, row tahoe_native_donors | there |
+| 2026-11-15 16:25:50 | `/usr/lib/hao/libhao-imessage-wifi-test.dylib` | d5aa7a8c | trial, row ids_service (golden-gate-ids r3) | there |
 
 ## 4. Drift
 
@@ -582,3 +583,4 @@ Image 8fb92d5, pushed 2026-11-14 10:11:23 (built 2026-11-14 09:13 from d970c5b3,
 - Test machine B: `/Library/LaunchDaemons/org.hao.slice-guard.plist` (a53b4de7) differs from image 8fb92d5: recipe golden-gate-appstore-slices.
 - Test machine B: `/usr/local/libexec/hao-slice-guard` (45466f53) differs from image 8fb92d5: recipe golden-gate-appstore-slices.
 - Test machine B: `/System/Library/PrivateFrameworks/DeviceToDeviceManager.framework/PlugIns/awdl_d2d.bundle/Contents/_CodeSignature/CodeResources` (54c07b4c) differs from image 8fb92d5: row tahoe_native_donors.
+- Test machine B: `/usr/lib/hao/libhao-imessage-wifi-test.dylib` (d5aa7a8c) differs from image 8fb92d5: row ids_service (golden-gate-ids r3).

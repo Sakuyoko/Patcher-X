@@ -69,13 +69,30 @@ def git(*args, cwd):
 
 
 def bundle(repo, commit, path):
-    """A git bundle at PATH holding COMMIT as branch "candidate" (and HEAD), so a clone checks it out."""
+    """A git bundle at PATH holding COMMIT as branch "candidate" (and HEAD), so a clone checks it out.
+
+    A shallow checkout (a CI clone, `git clone --depth`) cannot be bundled: git refuses a shallow root in the
+    temporary repository, and a bundle of it would carry no "shallow" line, so the guest's `git clone` could not even
+    check the commit out. REPO must therefore be a repository that holds COMMIT's history (the tests bundle a
+    stand-in one); this repository's own checkout is shallow in CI, and fresh-mac-run is run from a full checkout.
+    """
     with tempfile.TemporaryDirectory(prefix='fresh-mac-bundle-') as d:
         bare = Path(d) / 'r.git'
         git('init', '-q', '--bare', bare, cwd=d)
         git('fetch', '-q', Path(repo).resolve(), commit + ':refs/heads/candidate', cwd=bare)
         git('symbolic-ref', 'HEAD', 'refs/heads/candidate', cwd=bare)
         git('bundle', 'create', '-q', Path(path).resolve(), 'HEAD', 'refs/heads/candidate', cwd=bare)
+
+
+def commit_of(repo, commit):
+    """COMMIT's full id: in REPO (the repository the share bundles), or in this checkout when REPO does not have it
+    (a run started from a checkout that does not hold the commit it bundles)."""
+    for where in (repo, TOP):
+        try:
+            return git('rev-parse', '--verify', commit + '^{commit}', cwd=where).strip()
+        except subprocess.CalledProcessError:
+            continue
+    raise SystemExit('fresh-mac-run: no commit %s in %s or %s' % (commit, repo, TOP))
 
 
 GUEST_JOB = r'''#!/bin/sh
@@ -444,7 +461,7 @@ def wait_done(out_dir, vm, timeout, clock=time.monotonic, sleep=time.sleep):
     return False
 
 
-def main(argv=None, vm=None, store=None, check=on_mirror, run=subprocess.run, needs=None):
+def main(argv=None, vm=None, store=None, check=on_mirror, run=subprocess.run, needs=None, repo=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('release_dir', type=Path)
     ap.add_argument('commit')
@@ -460,7 +477,7 @@ def main(argv=None, vm=None, store=None, check=on_mirror, run=subprocess.run, ne
     a = ap.parse_args(argv)
     if not a.vm and vm is None:
         ap.error('give --vm VMDIR (or set HAO_FRESH_MAC_VM)')
-    commit = git('rev-parse', '--verify', a.commit + '^{commit}', cwd=TOP).strip()
+    commit = commit_of(repo or TOP, a.commit)
     store = Path(store) if store else (TOP / 'store').resolve()
     out = (a.out or store / 'artifacts' / ('fresh-mac-' + commit[:8])).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -496,7 +513,7 @@ def main(argv=None, vm=None, store=None, check=on_mirror, run=subprocess.run, ne
         return finish()
     # 2. the share
     share = out / 'share'
-    record.update(prepare_share(share, release_dir, commit, TOP, key_line(),
+    record.update(prepare_share(share, release_dir, commit, repo or TOP, key_line(),
                                 dict(COMMIT=commit, MIRROR=a.mirror, MODEL=a.model, GUSER=a.user)))
     record['share'] = str(share)
     # 3. the guest

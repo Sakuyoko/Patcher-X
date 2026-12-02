@@ -225,7 +225,9 @@ class Declaration(unittest.TestCase):
             spec = load(TOP / 'patches/opencore-mbp91' / entry['edits'])
             self.assertEqual(spec['path'], path)
             self.assertEqual(spec['applied_by'], 'opencore', path)   # made on the target, by the hook
-            self.assertEqual(spec['origin']['kind'], 'hao', path)    # our bytes, from src/gmux/*.json
+            # the bytes it edits are OCLP's payload plist (the ESP is the OpenCore layer; gmux_overrides.py writes
+            # OCLP's file under our bundle identifier), which is what the ledger checks the kind against
+            self.assertEqual(spec['origin']['kind'], 'oclp', path)
             self.assertEqual([e['op'] for e in spec['edits']], ['plist.set'], path)
 
     def test_the_declaration_matches_the_installer(self):

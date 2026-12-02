@@ -21,7 +21,7 @@
   "sources": {
    "model, board_id, oclp_patch_sets_record": "OCLP 3.0.0-rc.5's datasets/smbios_data.py and datasets/model_array.py (iMac13,2 is in SupportedSMBIOS, ModernGPU, DualGPUPatch, IntelNvidiaDRM and AGDPSupport)",
    "firmware_vendor, ambient_light_sensor, pcie_webcam, t1_chip, third_party_sata_ssd": "this model's own spec (an iMac: an Apple firmware, an ambient light sensor, no PCIe webcam, no T1, and a 3.5-inch SATA HDD people replace with an SSD), not a reading off a machine",
-   "cpu.name, cpu.leafs, cpu.flags, pci": "NOT MEASURED on an iMac13,2: no IODeviceTree or sysctl reading of this model is in this tree. cpu.name/flags/leafs are the Ivy Bridge generation's (i7-3770, no AVX2), which is what OCLP's datasets record for Ivy Bridge and what the 9,1's reading confirms for the same generation; the PCI map is absent on purpose rather than copied from the 9,1. A real `ioreg -p IODeviceTree -a` and `sysctl machdep.cpu` from this machine would replace them"
+   "cpu.name, cpu.leafs, cpu.flags, pci": "NOT MEASURED on an iMac13,2: no IODeviceTree or sysctl reading of this model is in this tree. cpu.name/flags/leafs are the Ivy Bridge generation's (i7-3770, no AVX2), which is what OCLP's datasets record for Ivy Bridge and what the 9,1's reading confirms for the same generation. The PCI map is the MacBookPro9,1's 28 devices, a placeholder for this profile (the patch sets come from oclp_patch_sets_record, OCLP's own selection for iMac13,2), not a reading: this model shipped a Kepler card with device id 0x0fe0 / 0x11a2 / 0x11a3 where the 9,1 has 0x0fd5. A real `ioreg -p IODeviceTree -a` and `sysctl machdep.cpu` from this machine would replace them"
   },
   "model": "iMac13,2",
   "board_id": "Mac-FC02E91DDD3FA6A4",

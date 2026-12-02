@@ -714,15 +714,15 @@ Revision r10, status product. [Recipe](../patches/metalold-selectors/README.md)
 
 ## opencore-mbp91
 
-Revision r2, status experiment. [Recipe](../patches/opencore-mbp91/README.md)
+Revision r3, status experiment. [Recipe](../patches/opencore-mbp91/README.md)
 
-- `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: from hao · opencore-mbp91; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
+- `EFI/OC/Kexts/AMC-Override.kext/Contents/Info.plist`: from OCLP · OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleMuxControl; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
   1. `gmux-applemuxcontrol-personality`: plist.set IOKitPersonalities = {}.
      MacBookPro9,1 rows into AppleMuxControl: the kext the mux driver reads its per-model table from.
-- `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: from hao · opencore-mbp91; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
+- `EFI/OC/Kexts/AGDP-Override.kext/Contents/Info.plist`: from OCLP · OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsDevicePolicy; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
   1. `gmux-applegraphicsdevicepolicy-personality`: plist.set IOKitPersonalities = {}.
      MacBookPro9,1 rows into AppleGraphicsDevicePolicy: the kext that decides which frame buffer a display is activated on.
-- `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: from hao · opencore-mbp91; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
+- `EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist`: from OCLP · OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsPowerManagement; 1 edit, applied by the opencore. Installed mode 0644, owner root:wheel.
   1. `gmux-agpm-personality`: plist.set IOKitPersonalities = {}.
      MacBookPro9,1 rows into AppleGraphicsPowerManagement (AGPM): the kext that holds the GPUs' power states.
 

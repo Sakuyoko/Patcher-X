@@ -2,9 +2,9 @@
  "format": 1,
  "path": "EFI/OC/Kexts/AGPM-Override.kext/Contents/Info.plist",
  "origin": {
-  "kind": "hao",
-  "name": "opencore-mbp91",
-  "note": "written on the target by src/gmux_overrides.py from src/gmux/AppleGraphicsPowerManagement.json"
+  "kind": "oclp",
+  "name": "OpenCore-Legacy-Patcher 3.0.0-rc.5 payloads/Kexts/Plists/AppleGraphicsPowerManagement",
+  "note": "the ESP is the OpenCore layer: src/gmux_overrides.py writes OCLP's payload plist (payloads/Kexts/Plists/AppleGraphicsPowerManagement/Info.plist, BSD 4-Clause) under our bundle identifier, so the bytes this spec edits are OCLP's"
  },
  "applied_by": "opencore",
  "edits": [
